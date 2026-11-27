@@ -1,6 +1,7 @@
 :root {
   /* Əsas rənglər */
   --main-color:#B89A5A; 
+  --gold: #B89A5A;
   --progress-color:  #B89A5A;
   
   /* ATLASLAB dəyişənlərinin tətbiqi */
@@ -878,9 +879,12 @@ button {
     width: 20px;
 }
 .registration-terms a {
-    text-decoration: none;
     color: var(--main-color);
+    text-decoration: underline; /* istəsəniz none edə bilərsiniz */
+}
 
+.registration-terms a:hover {
+    color: #99772f;
 }
 .giris-buttons {
     width: 100%;
@@ -1452,13 +1456,14 @@ body.dark-theme #report img {
 }
 
 .site-footer a {
-  color: #0077cc;
+  color: var(--main-color);
   text-decoration: none;
   margin: 0 5px;
 }
 
 .site-footer a:hover {
   text-decoration: underline;
+  color: #99772f;
 }
 /* ==============================
    SUBJECT GRID STYLES
@@ -2016,11 +2021,11 @@ body.dark-theme #sound-toggle-btn img {
 @keyframes fadeInUp {
     from {
         opacity: 0;
-        transform: translate(-50__, 10px);
+        transform: translate(-50, 10px);
     }
     to {
         opacity: 1;
-        transform: translate(-50__, 0);
+        transform: translate(-50, 0);
     }
 }
 .option-btn.correct {

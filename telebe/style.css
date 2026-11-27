@@ -1,6 +1,7 @@
 :root {
   /* Əsas rənglər */
   --main-color:#B89A5A; 
+  --gold:#B89A5A;
   --progress-color:  #B89A5A;
   
   /* ATLASLAB dəyişənlərinin tətbiqi */
@@ -283,7 +284,10 @@ button {
     transform: translateY(-20px);
     animation: slideDown 0.3s forwards ease-out;
 }
-
+.message-bar a {
+    color: var(--main-color);
+    font-weight: bold;
+}
 @keyframes slideDown {
     to { transform: translateY(0); }
 }
@@ -896,9 +900,12 @@ button {
     width: 20px;
 }
 .registration-terms a {
-    text-decoration: none;
     color: var(--main-color);
+    text-decoration: underline; /* istəsəniz none edə bilərsiniz */
+}
 
+.registration-terms a:hover {
+    color: #99772f;
 }
 .giris-buttons {
     width: 100%;
@@ -1450,10 +1457,29 @@ body.dark-theme #report img {
 .movcud-fenn-bg {
     width: 95%;
     display: flex;
-    justify-self: left;
+    justify-content: space-between;
+    align-items: center;
+}
+.add-pdf-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50px;
+    padding: 0;
+    margin: 0;
+    background-color: transparent;
+    color: var(--main-color);
+    font-size: 50px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    transition: background 0.2s, color 0.2s;
+}
+.add-pdf-btn:hover {
+    color: var(--text-color);
 }
 .contact-section a {
-    color: #B89A5A;
+    color: var(--main-color);
     text-decoration: none;
     transition: color 0.3s ease;
 }
@@ -1481,13 +1507,14 @@ body.dark-theme #report img {
 }
 
 .site-footer a {
-  color: #0077cc;
+  color: var(--main-color);
   text-decoration: none;
   margin: 0 5px;
 }
 
 .site-footer a:hover {
   text-decoration: underline;
+  color: #99772f;
 }
 /* ==============================
    SUBJECT GRID STYLES
@@ -1845,6 +1872,34 @@ body.dark-theme #report img {
     width: 70%;
     font-size: 24px;
 }
+.pagination {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    margin: 30px 0 40px;
+}
+.page-btn {
+    min-width: 40px;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-color);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 15px;
+    transition: border-color 0.2s, color 0.2s, background 0.2s;
+    display: flex;
+    align-items: center;
+    text-align: center;
+}
+.page-btn:hover:not(:disabled) { border-color: #B89A5A; color: #B89A5A; }
+.page-btn.active { background: #B89A5A; border-color: #B89A5A; color: #fff; }
+.page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.page-dots { padding: 0 4px; opacity: 0.6; }
+#subjects-bg { scroll-margin-top: 140px; }
 #question-counter {
     padding: 20px;
     font-size: 13px;

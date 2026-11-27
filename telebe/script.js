@@ -223,6 +223,12 @@ if (window.location.pathname.endsWith("fennler-menu.html")) {
     let globalSubjects = []; // Yalnız qlobal fənnlərin ID-lərini saxlamaq üçün (Info modalı üçün lazımdır)
     let universitiesData = {};
     let searchTimeout = null;
+    const PAGE_SIZE = 21     // bir səhifədə maksimum fənn sayı
+    let currentList = [];     // hazırda göstərilən (filterlənmiş) siyahı
+    let currentPage = 1;
+    const WA_NUMBER = "994776247077";            // wa.me üçün (+ və boşluqsuz)
+    const WA_DISPLAY = "+994 77 624 70 77";      // ekranda göstərilən
+    const WA_TEXT = "Salam! AtlasLab.az saytında öz PDF faylımı əlavə etmək istəyirəm. Qeyd: PDF faylı cavablıdır (suallarla yanaşı düzgün cavablar da göstərilib).";
     fetch("subjects.json")
         .then(response => response.json())
         .then(data => {
@@ -364,16 +370,39 @@ if (window.location.pathname.endsWith("fennler-menu.html")) {
 
         return mistakes <= allowedMistakes;
     }
-    function renderSubjects(data) {
+        function renderSubjects(data) {
+        currentList = data || [];
+        currentPage = 1;      // yeni filter/axtarış olduqda 1-ci səhifədən başla
+        renderPage();
+    }
+
+    function renderPage() {
+        const data = currentList;
+        const paginationEl = document.getElementById("pagination");
+
         if (!data || data.length === 0) {
-            container.innerHTML = `<p style="width:100%; text-align:center; color:#666; grid-column: 1 / -1;">Heç bir nəticə tapılmadı.</p>`;
+            container.innerHTML = `
+                <div style="width:100%; text-align:center; grid-column: 1 / -1; padding: 30px 10px;">
+                    <p style="color:#666; margin: 0 0 12px;">Heç bir nəticə tapılmadı.</p>
+                    <p style="margin: 0;">
+                        Axtardığınız fənn yoxdur? Öz PDF faylınızı WhatsApp vasitəsilə bizə göndərib əlavə etdirə bilərsiniz:
+                        <a href="https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(WA_TEXT)}" target="_blank" rel="noopener noreferrer" style="color:#B89A5A; font-weight:bold; text-decoration:none;">${WA_DISPLAY}</a>
+                    </p>
+                    <p style="font-size:13px; opacity:0.7; margin: 8px 0 0;">
+                        PDF faylı <strong>cavablı</strong> olmalıdır (suallarla birlikdə düzgün cavablar da göstərilməlidir).
+                    </p>
+                </div>`;
+            if (paginationEl) paginationEl.innerHTML = "";
             return;
         }
 
-        container.innerHTML = data.map((subject, index) => {
-            
+        const totalPages = Math.ceil(data.length / PAGE_SIZE);
+        if (currentPage > totalPages) currentPage = totalPages;
+        const start = (currentPage - 1) * PAGE_SIZE;
+        const pageData = data.slice(start, start + PAGE_SIZE);
+
+        container.innerHTML = pageData.map((subject, index) => {
             let facultyText = "";
-            
             // 1. Qlobal fənn yoxlanışı
             if (globalSubjects.includes(subject.id)) {
                 facultyText = "Ümumi (Bütün fakültələr)";
@@ -410,11 +439,8 @@ if (window.location.pathname.endsWith("fennler-menu.html")) {
                 <div class="subject-card animate-card" 
                     onclick="startQuiz('${subject.id}')"
                     style="animation-delay: ${index * 0.05}s">
-                    
                     <button class="pdf-download-btn" onclick="event.stopPropagation(); downloadPdf(this, '${subject.id}')"><img src="../images/download.webp"></button>
-                    
                     <div class="info-btn" onclick="showSubjectInfo(event, '${subject.id}', '${subject.title}')">i</div>
-                    
                     <div class="card-icon">${subject.icon}</div>
                     <div class="card-title">${subject.title}</div>
                     <div class="card-faculty">${facultyText}</div>
@@ -423,6 +449,66 @@ if (window.location.pathname.endsWith("fennler-menu.html")) {
                 </div>
             `;
         }).join("");
+
+        renderPagination(totalPages);
+    }
+
+    function renderPagination(totalPages) {
+        const el = document.getElementById("pagination");
+        if (!el) return;
+        if (totalPages <= 1) { el.innerHTML = ""; return; }
+
+        // 1 ... 4 5 6 ... 20 formatı
+        const pages = [];
+        for (let p = 1; p <= totalPages; p++) {
+            if (p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1) {
+                pages.push(p);
+            } else if (pages[pages.length - 1] !== "...") {
+                pages.push("...");
+            }
+        }
+
+        el.innerHTML = `
+            <button class="page-btn" data-page="${currentPage - 1}" ${currentPage === 1 ? "disabled" : ""}>‹</button>
+            ${pages.map(p => p === "..."
+                ? `<span class="page-dots">…</span>`
+                : `<button class="page-btn ${p === currentPage ? "active" : ""}" data-page="${p}">${p}</button>`
+            ).join("")}
+            <button class="page-btn" data-page="${currentPage + 1}" ${currentPage === totalPages ? "disabled" : ""}>›</button>
+        `;
+    }
+
+    const paginationEl = document.getElementById("pagination");
+    if (paginationEl) {
+        paginationEl.addEventListener("click", (e) => {
+            const btn = e.target.closest(".page-btn");
+            if (!btn || btn.disabled) return;
+            currentPage = parseInt(btn.dataset.page, 10);
+            renderPage();
+            container.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+    }
+    const addPdfBtn = document.getElementById("add-pdf-btn");
+    if (addPdfBtn) {
+        addPdfBtn.addEventListener("click", async () => {
+            const phoneNumber = "994776247077";       // wa.me üçün (+ və boşluqsuz)
+            const displayNumber = "+994 77 624 70 77"; // ekranda göstərilən
+
+            const send = await showMessage(
+                `Öz PDF faylınızı əlavə etmək üçün bizə WhatsApp vasitəsilə yazın:<br><br>
+                <a href="https://wa.me/${WA_NUMBER}" target="_blank" rel="noopener noreferrer">${WA_DISPLAY}</a><br><br>
+                PDF faylı <strong>cavablı</strong> olmalıdır (suallarla birlikdə düzgün cavablar da göstərilməlidir).`,
+                "confirm",
+                "Göndər",
+                "Sonra"
+            );
+
+            if (!send) return;
+
+            const url = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(WA_TEXT)}`;
+            const w = window.open(url, "_blank");
+            if (!w) window.location.href = url;
+        });
     }
     window.downloadPdf = async function(clickedBtn, subjectId) {
         // 1. İstifadəçinin ID-sini tapırıq
