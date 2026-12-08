@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="az"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>AtlasLab Admin</title>
+<style>
+:root{--bg:#101216;--card:#181b22;--line:#2a2f3b;--tx:#e8eaf0;--mut:#8d95a8;--ac:#e8c547;--bad:#ff7070;--ok:#4cd68a}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;gap:16px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--line)}
+header nav{display:flex;gap:6px;flex:1}main{max-width:1000px;margin:0 auto;padding:20px}
+button,input,select{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 12px}
+button{cursor:pointer}button:hover,nav .on{border-color:var(--ac)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.danger{color:var(--bad)}.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.row input{flex:1;min-width:200px}
+table{width:100%;border-collapse:collapse;margin:10px 0}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+th{color:var(--mut);font-weight:500}tr[data-id]{cursor:pointer}tr[data-id]:hover{background:var(--card)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px;margin-top:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin:10px 0}
+label{display:flex;flex-direction:column;gap:4px;color:var(--mut)}label input{background:var(--bg)}
+.mut{color:var(--mut)}.ok{color:var(--ok)}.bad,.err{color:var(--bad)}h2,h3{margin:.3em 0}
+#login{max-width:340px;margin:20vh auto;padding:0 20px}#login form{display:flex;gap:8px}#login input{flex:1}
+#toast{position:fixed;bottom:20px;right:20px;background:var(--card);border:1px solid var(--ok);padding:10px 16px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}#toast.bad{border-color:var(--bad)}
+</style></head><body>
+<div id="login"><h2>AtlasLab Admin</h2>
+<form id="lf"><input id="pw" type="password" placeholder="Şifrə" autocomplete="current-password" required><button>Daxil ol</button></form>
+<p id="lerr" class="err"></p></div>
+<div id="app" hidden>
+<header><b>AtlasLab Admin</b><nav><button data-t="users" class="on">İstifadəçilər</button><button data-t="subs">Abunəliklər</button></nav><button id="out">Çıxış</button></header>
+<main>
+<section id="t-users"><form id="sf" class="row"><input id="q" placeholder="E-poçt, ad və ya user id"><button>Axtar</button></form><div id="res"></div><div id="detail"></div></section>
+<section id="t-subs" hidden><div class="row"><select id="flt"><option value="active">Aktiv</option><option value="expired">Bitmiş və ya ləğv olunmuş</option><option value="all">Hamısı</option></select></div><div id="slist"></div></section>
+</main></div><div id="toast"></div>
+<script>
+const API='https://xoebhhdirsvjorjlrfzi.supabase.co/functions/v1/admin-api';
+let token=sessionStorage.getItem('adm_t');
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dt=s=>s?new Date(s).toLocaleString('az-AZ'):'—';
+const MSG={invalid:'Şifrə yanlışdır',locked:'Çox cəhd edildi. 15 dəqiqə sonra yenidən cəhd edin',name_taken:'Bu ad artıq istifadədədir',unauthorized:'Sessiya bitdi'};
+function toast(m,bad){const t=$('#toast');t.textContent=m;t.className=bad?'bad show':'show';setTimeout(()=>t.className='',3500)}
+const run=async fn=>{try{await fn()}catch(x){toast(x.message,1)}};
+async function api(action,body={}){
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','x-admin-token':token||''},body:JSON.stringify({action,...body})});
+  const j=await r.json().catch(()=>({}));
+  if(r.status===401&&action!=='login'){logout();throw new Error(MSG.unauthorized+', yenidən daxil olun')}
+  if(!r.ok)throw new Error(MSG[j.error]||j.error||('Xəta '+r.status));
+  return j;
+}
+function show(){$('#login').hidden=!!token;$('#app').hidden=!token}
+function logout(){token=null;sessionStorage.removeItem('adm_t');show()}
+$('#out').onclick=logout;
+$('#lf').onsubmit=async e=>{e.preventDefault();$('#lerr').textContent='';
+  try{const j=await api('login',{password:$('#pw').value});token=j.token;sessionStorage.setItem('adm_t',token);$('#pw').value='';show();search('')}
+  catch(x){$('#lerr').textContent=x.message}};
+document.querySelectorAll('nav [data-t]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav [data-t]').forEach(x=>x.classList.toggle('on',x===b));
+  $('#t-users').hidden=b.dataset.t!=='users';$('#t-subs').hidden=b.dataset.t!=='subs';
+  if(b.dataset.t==='subs')loadSubs()});
+
+async function search(q){await run(async()=>{const{data}=await api('users.search',{q});
+  $('#res').innerHTML=data.length?'<table><tr><th>Ad</th><th>E-poçt</th><th>Elo</th><th>Qeydiyyat</th></tr>'+data.map(u=>
+   `<tr data-id="${esc(u.user_id)}"><td>${esc(u.display_name||'—')}</td><td>${esc(u.email)}</td><td>${esc(u.elo_rating??'—')}</td><td>${dt(u.created_at)}</td></tr>`).join('')+'</table>':'<p class="mut">İstifadəçi tapılmadı</p>'})}
+$('#sf').onsubmit=e=>{e.preventDefault();search($('#q').value.trim())};
+$('#res').onclick=e=>{const tr=e.target.closest('tr[data-id]');if(tr)openUser(tr.dataset.id)};
+
+const F=[['display_name','Ad','text'],['elo_rating','Elo'],['rating_deviation','Reytinq sapması'],['current_streak','Seriya (gün)'],['daily_limit_count','Gündəlik limit sayğacı'],['last_quiz_date','Son quiz tarixi','date'],['total_score','Ümumi xal'],['total_time_spent','Ümumi vaxt (saniyə)'],['quizzes_completed','Quiz sayı'],['total_correct_answers','Düz cavab'],['total_answered_questions','Cavablanmış sual'],['totalCode','Kodlama sayı']];
+const DEF={elo_rating:1000,rating_deviation:350};
+async function openUser(id){await run(async()=>{
+  const{data:d}=await api('users.get',{user_id:id});const s=d.stats||{},a=d.auth||{},sb=d.sub;
+  const on=sb&&sb.is_active&&new Date(sb.bitis_tarixi)>new Date();
+  $('#detail').innerHTML=`<div class="card"><h2>${esc(s.display_name||a.email||id)}</h2>
+  <p class="mut">${esc(a.email)} (${esc((a.providers||[]).join(', '))}). Qeydiyyat: ${dt(a.created_at)}. Son giriş: ${dt(a.last_sign_in_at)}<br>ID: ${esc(id)}</p>
+  <h3>Statistika</h3><div class="grid">${F.map(([k,l,t])=>`<label>${l}<input data-k="${k}" type="${t||'number'}" value="${esc(s[k]??DEF[k]??(t?'':0))}"></label>`).join('')}</div>
+  <button id="sv">Statistikanı saxla</button>
+  <h3>Abunəlik</h3><p>${sb?`${esc(sb.plan_adi)}, bitir: ${dt(sb.bitis_tarixi)}. <b class="${on?'ok':'bad'}">${on?'Aktiv':'Aktiv deyil'}</b>`:'Abunəlik yoxdur'}</p>
+  <div class="row"><select id="pl"><option>3 günlük</option><option>7 günlük</option><option>30 günlük</option></select><button id="gr">Ver və ya uzat</button></div>
+  <div class="row"><input id="en" type="datetime-local"><button id="se">Bitiş tarixini təyin et</button><button id="rv" class="danger">Abunəliyi ləğv et</button></div></div>`;
+  $('#sv').onclick=()=>run(async()=>{const f={};
+    document.querySelectorAll('#detail [data-k]').forEach(i=>{f[i.dataset.k]=i.type==='number'?Number(i.value):(i.value||null)});
+    if(f.display_name===null)delete f.display_name;
+    await api('users.update_stats',{user_id:id,fields:f});toast('Statistika saxlanıldı');openUser(id)});
+  $('#gr').onclick=()=>run(async()=>{await api('subs.grant',{user_id:id,plan_adi:$('#pl').value});toast('Abunəlik verildi');openUser(id)});
+  $('#se').onclick=()=>run(async()=>{if(!$('#en').value)return toast('Bitiş tarixini seçin',1);
+    await api('subs.set_end',{user_id:id,bitis_tarixi:new Date($('#en').value).toISOString()});toast('Bitiş tarixi yeniləndi');openUser(id)});
+  $('#rv').onclick=()=>confirm('Abunəlik ləğv edilsin?')&&run(async()=>{await api('subs.revoke',{user_id:id});toast('Abunəlik ləğv edildi');openUser(id)});
+})}
+
+async function loadSubs(){await run(async()=>{const{data}=await api('subs.list',{filter:$('#flt').value});
+  $('#slist').innerHTML=data.length?'<table><tr><th>E-poçt</th><th>Plan</th><th>Bitiş</th><th>Qalan</th><th>Status</th></tr>'+data.map(s=>{
+   const left=Math.ceil((new Date(s.bitis_tarixi)-Date.now())/864e5),on=s.is_active&&left>0;
+   return `<tr data-id="${esc(s.user_id)}"><td>${esc(s.email)}</td><td>${esc(s.plan_adi)}</td><td>${dt(s.bitis_tarixi)}</td><td>${on?left+' gün':'—'}</td><td class="${on?'ok':'bad'}">${on?'Aktiv':'Bitib'}</td></tr>`}).join('')+'</table>':'<p class="mut">Abunəlik tapılmadı</p>'})}
+$('#flt').onchange=loadSubs;
+$('#slist').onclick=e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;document.querySelector('nav [data-t=users]').click();openUser(tr.dataset.id)};
+show();if(token)search('');
+</script></body></html>
