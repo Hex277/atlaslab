@@ -216,6 +216,9 @@ if (window.location.pathname.endsWith("fennler-menu.html")) {
     const uniSelect = document.getElementById("university-select");
     const facultySelect = document.getElementById("faculty-select");
 
+    const UNI_STORAGE_KEY = "atlaslab_selected_uni";
+    const FAC_STORAGE_KEY = "atlaslab_selected_fac";
+
     const infoModal = document.getElementById("infoModal");
     const infoModalText = document.getElementById("infoModalText");
     const closeInfoModal = document.getElementById("closeInfoModal");
@@ -223,12 +226,13 @@ if (window.location.pathname.endsWith("fennler-menu.html")) {
     let globalSubjects = []; // Yalnız qlobal fənnlərin ID-lərini saxlamaq üçün (Info modalı üçün lazımdır)
     let universitiesData = {};
     let searchTimeout = null;
-    const PAGE_SIZE = 21     // bir səhifədə maksimum fənn sayı
+    const PAGE_SIZE = 21;    // bir səhifədə maksimum fənn sayı
     let currentList = [];     // hazırda göstərilən (filterlənmiş) siyahı
     let currentPage = 1;
     const WA_NUMBER = "994776247077";            // wa.me üçün (+ və boşluqsuz)
     const WA_DISPLAY = "+994 77 624 70 77";      // ekranda göstərilən
     const WA_TEXT = "Salam! AtlasLab.az saytında öz PDF faylımı əlavə etmək istəyirəm. Qeyd: PDF faylı cavablıdır (suallarla yanaşı düzgün cavablar da göstərilib).";
+
     fetch("subjects.json")
         .then(response => response.json())
         .then(data => {
@@ -242,16 +246,18 @@ if (window.location.pathname.endsWith("fennler-menu.html")) {
             allSubjects = [...global, ...special].sort((a, b) =>
                 a.title.localeCompare(b.title, 'az')
             );
-            
+
             // Əgər universitet datası varsa, filteri göstər və doldur
             if (Object.keys(universitiesData).length > 0) {
                 filterContainer.style.display = "flex";
                 populateUniversities();
+                restoreSavedFilters();
+            } else {
+                renderSubjects(allSubjects);
             }
-
-            renderSubjects(allSubjects);
         })
         .catch(error => console.error("JSON Error:", error));
+
     function populateUniversities() {
         for (const uniKey in universitiesData) {
             const option = document.createElement("option");
@@ -260,6 +266,47 @@ if (window.location.pathname.endsWith("fennler-menu.html")) {
             uniSelect.appendChild(option);
         }
     }
+
+    function populateFaculties(uniKey, preselectedFac = "") {
+        facultySelect.innerHTML = '<option value="">Fakültə Seçin</option>';
+        facultySelect.disabled = true;
+
+        if (uniKey && universitiesData[uniKey]) {
+            const faculties = universitiesData[uniKey].faculties || {};
+            for (const facKey in faculties) {
+                const option = document.createElement("option");
+                option.value = facKey;
+                option.textContent = faculties[facKey].name;
+                facultySelect.appendChild(option);
+            }
+            facultySelect.disabled = false;
+
+            // Əgər saxlanmış fakültə bu universitetə aiddirsə, onu seçili et
+            if (preselectedFac && faculties[preselectedFac]) {
+                facultySelect.value = preselectedFac;
+            } else {
+                localStorage.removeItem(FAC_STORAGE_KEY);
+            }
+        } else {
+            localStorage.removeItem(FAC_STORAGE_KEY);
+        }
+    }
+
+    function restoreSavedFilters() {
+        const savedUni = localStorage.getItem(UNI_STORAGE_KEY) || "";
+        const savedFac = localStorage.getItem(FAC_STORAGE_KEY) || "";
+
+        if (savedUni && universitiesData[savedUni]) {
+            uniSelect.value = savedUni;
+            populateFaculties(savedUni, savedFac);
+            applyFilters();
+        } else {
+            localStorage.removeItem(UNI_STORAGE_KEY);
+            localStorage.removeItem(FAC_STORAGE_KEY);
+            renderSubjects(allSubjects);
+        }
+    }
+
     // Fakültənin fənn ID-ləri = universitetin ümumi fənləri + fakültəyə məxsus fənlər
     function getFacultySubjectIds(uniKey, facKey) {
         const uni = universitiesData[uniKey];
@@ -269,76 +316,97 @@ if (window.location.pathname.endsWith("fennler-menu.html")) {
             ...(fac.assigned_subjects || [])
         ])];
     }
+
     function getUniShort(uni) {
         return uni.short || uni.name;
     }
+
     function abbreviateFaculty(name) {
         return name.replace(/fakültəsi/gi, '').replace(/və/gi, '').trim()
             .split(/\s+/).filter(w => w.length > 0)
             .map(w => w.charAt(0).toUpperCase()).join('');
     }
-    uniSelect.addEventListener("change", function() {
-        const selectedUni = this.value;
-        
-        // Fakültə select-ini sıfırla
-        facultySelect.innerHTML = '<option value="">-- Fakültə Seçin --</option>';
-        facultySelect.disabled = true;
 
-        if (selectedUni && universitiesData[selectedUni]) {
-            const faculties = universitiesData[selectedUni].faculties;
-            for (const facKey in faculties) {
-                const option = document.createElement("option");
-                option.value = facKey;
-                option.textContent = faculties[facKey].name;
-                facultySelect.appendChild(option);
-            }
-            facultySelect.disabled = false;
+    uniSelect.addEventListener("change", function () {
+        const selectedUni = this.value;
+
+        if (selectedUni) {
+            localStorage.setItem(UNI_STORAGE_KEY, selectedUni);
+        } else {
+            localStorage.removeItem(UNI_STORAGE_KEY);
         }
+
+        // Universitet dəyişəndə köhnə fakültə seçimini təmizlə
+        localStorage.removeItem(FAC_STORAGE_KEY);
+        populateFaculties(selectedUni);
 
         applyFilters(); // Universitet dəyişəndə filteri yenilə
     });
 
-    facultySelect.addEventListener("change", applyFilters);
+    facultySelect.addEventListener("change", function () {
+        const selectedFac = this.value;
+
+        if (selectedFac) {
+            localStorage.setItem(FAC_STORAGE_KEY, selectedFac);
+        } else {
+            localStorage.removeItem(FAC_STORAGE_KEY);
+        }
+
+        applyFilters();
+    });
     function applyFilters() {
         const selectedUni = uniSelect.value;
         const selectedFac = facultySelect.value;
         const searchTerm = searchInput.value.toLowerCase().trim();
-
         let filtered = [];
 
-        // 1. Dropdown filteri (Universitet və Fakültə məntiqi)
         if (selectedUni) {
-            let assignedIds = [];
+            const uni = universitiesData[selectedUni] || {};
+            const commonIds = [...new Set(uni.common_subjects || [])];
 
-            if (selectedFac) {
-                assignedIds = getFacultySubjectIds(selectedUni, selectedFac);
+            let priorityIds = [];
+            let secondaryIds = [];
+
+            if (selectedFac && uni.faculties && uni.faculties[selectedFac]) {
+                // SSENARİ A: Universitet + Fakültə seçilib
+                // 1) Əvvəl sırf seçilmiş fakültəyə aid fənnlər
+                priorityIds = [...new Set(uni.faculties[selectedFac].assigned_subjects || [])];
+                // 2) Sonra universitetin ümumi fənnləri (fakültədə artıq olanlar təkrarlanmasın)
+                secondaryIds = commonIds.filter(id => !priorityIds.includes(id));
             } else {
                 // SSENARİ B: Yalnız Universitet seçilib
-                // Seçilmiş universitetin bütün fakültələrinin fənnlərini bir araya yığırıq
-                assignedIds = [...(universitiesData[selectedUni].common_subjects || [])];
-                const faculties = universitiesData[selectedUni].faculties;
+                priorityIds = [...commonIds];
+                const faculties = uni.faculties || {};
                 for (const facKey in faculties) {
-                    assignedIds = assignedIds.concat(faculties[facKey].assigned_subjects || []);
+                    const facIds = faculties[facKey].assigned_subjects || [];
+                    for (const id of facIds) {
+                        if (!priorityIds.includes(id)) {
+                            priorityIds.push(id);
+                        }
+                    }
                 }
             }
 
-            // A: İlk olaraq seçilmiş prioritet fənnləri (universitetə/fakültəyə aid olanları) tapırıq
-            const prioritySubjects = allSubjects.filter(subject => assignedIds.includes(subject.id));
+            const combinedPriorityIds = [...priorityIds, ...secondaryIds];
 
-            // B: Sonra yalnız qlobal (ümumi) fənnləri tapırıq 
-            // (əgər qlobal fənn onsuz da priority içindədirsə, təkrarlanmasın deyə çıxarırıq)
-            const generalSubjects = allSubjects.filter(subject => globalSubjects.includes(subject.id) && !assignedIds.includes(subject.id));
+            // 1-ci yer: sırf fakültə fənnləri
+            const facultySubjects = allSubjects.filter(subject => priorityIds.includes(subject.id));
 
-            // Siyahını birləşdiririk: ƏN BAŞDA spesifik fənnlər, SONRA ümumi fənnlər. 
-            // Başqa universitetlərin fənnləri avtomatik kənarda qalır.
-            filtered = [...prioritySubjects, ...generalSubjects];
+            // 2-ci yer: universitetin ümumi fənnləri
+            const commonSubjects = allSubjects.filter(subject => secondaryIds.includes(subject.id));
 
+            // 3-cü yer: qlobal fənnlər (əvvəlkilərdə olmayanlar)
+            const generalSubjects = allSubjects.filter(
+                subject => globalSubjects.includes(subject.id) && !combinedPriorityIds.includes(subject.id)
+            );
+
+            filtered = [...facultySubjects, ...commonSubjects, ...generalSubjects];
         } else {
             // SSENARİ C: Heç bir universitet seçilməyib (Bütün fənnlər)
             filtered = allSubjects;
         }
 
-        // 2. Axtarış filteri (Mövcud axtarış məntiqin)
+        // Axtarış filteri
         if (searchTerm !== "") {
             filtered = filtered.filter(subject => isMatch(subject.title, searchTerm));
         }
@@ -1331,7 +1399,10 @@ if (window.location.pathname.endsWith("quiz.html")) {
 
                 // BURADA SUAL SAYINI 10 EDİRİK! (və ya test üçün slice(0, 2))
                 const questions = pickAdaptiveQuestions(allQuestions, 10);
-
+                if (questions.some(questionHasImages)) {
+                    document.querySelector(".sual-bg")?.classList.add("has-images");
+                    document.querySelector(".bottom-part")?.classList.add("has-images");
+                }
                 let isQuizFinished = false;
                 let currentIndex = 0;
                 let score = 0;
@@ -1435,11 +1506,18 @@ if (window.location.pathname.endsWith("quiz.html")) {
                 }
                 function renderQuestion(index) {
                     const q = questions[index];
+                    const qImgWrap = document.getElementById("question-image-wrap");
+                    const qImg = document.getElementById("question-image");
                     if (!q) return;
 
                     // 1. Sual mətnini innerHTML-ə çevirdik
                     if (questionEl) questionEl.innerHTML = formatQuestionText(q.question);
                     
+                    if (qImgWrap && qImg) {
+                        const src = imageUrl(q.question_image);
+                        if (src) { qImg.src = src; qImgWrap.style.display = "flex"; }
+                        else { qImg.removeAttribute("src"); qImgWrap.style.display = "none"; }
+                    }
                     if (counterEl) counterEl.textContent = `${index + 1} / ${questions.length}`;
 
                     if (progressEl) {
@@ -1458,12 +1536,22 @@ if (window.location.pathname.endsWith("quiz.html")) {
 
                         // 2. Variantların içindəki mətni də innerHTML ilə dinamik yaratdıq
                         optionsContainer.innerHTML = Object.entries(currentOptions)
-                            .filter(([key, text]) => text !== null && text !== undefined && text !== "")
-                            .map(([key, text]) =>
-                                // Buradakı mətni `key) ${text}` şəklində qoyuruq ki, 
-                                // text içindəki <u> və ya digər teqlər render olunsun
-                                `<button class="option-btn" data-key="${key}">${key}) <span>${text}</span></button>`
-                            ).join("");
+                            .filter(([key, text]) => (text !== null && text !== undefined && text !== "") || optionImage(q, key))
+                            .map(([key, text]) => {
+                                const img = optionImage(q, key);
+                                if (!img) {
+                                    return `<button class="option-btn" data-key="${key}">${key}) <span>${text}</span></button>`;
+                                }
+                                const label = (text !== null && text !== undefined && text !== "") ? `<span>${text}</span>` : "";
+                                return `<button class="option-btn has-img" data-key="${key}">${key}) <span class="option-body">${label}<img class="option-img" src="${escAttr(img)}" alt="Variant ${key}" loading="lazy"></span></button>`;
+                            }).join("");
+
+                        // növbəti sualın şəkillərini əvvəlcədən yüklə (gözləmə hiss olunmasın)
+                        const nextQ = questions[index + 1];
+                        if (nextQ) {
+                            [imageUrl(nextQ.question_image), ...OPTION_KEYS.map(k => optionImage(nextQ, k))]
+                                .filter(Boolean).forEach(u => { new Image().src = u; });
+                        }
                     }
 
                     const optionBtns = document.querySelectorAll(".option-btn");
@@ -1982,6 +2070,20 @@ if (window.location.pathname.endsWith("quiz.html")) {
             .sort((a, b) => a[0] - b[0])
             .map(a => a[1]);
     }
+    // ---- Şəkilli suallar üçün köməkçilər ----
+    const IMAGE_BUCKET = 'quiz-images';
+    const OPTION_KEYS = ["A", "B", "C", "D", "E"];
+
+    function imageUrl(value) {
+        if (!value) return null;
+        const v = String(value).trim();
+        if (!v) return null;
+        if (/^https?:\/\//i.test(v)) return v; // tam link yazılıbsa
+        return supabaseClient.storage.from(IMAGE_BUCKET).getPublicUrl(v).data.publicUrl;
+    }
+    function optionImage(q, key) { return imageUrl(q["option_image_" + key.toLowerCase()]); }
+    function questionHasImages(q) { return !!imageUrl(q.question_image) || OPTION_KEYS.some(k => optionImage(q, k)); }
+    function escAttr(s) { return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); }
 }
 // ---------------------- PROFILE PAGE ----------------------
 if (window.location.pathname.includes("profile.html")) {

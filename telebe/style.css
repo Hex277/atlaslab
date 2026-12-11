@@ -1806,6 +1806,31 @@ body.dark-theme #report img {
     max-width: 600px;
     background-color: var(--surface);;
 }
+/* ---- Şəkilli suallar (yalnız şəkil olan quizlərdə aktivləşir) ---- */
+.sual-bg.has-images { height: auto; min-height: 100vh; }
+.bottom-part.has-images { height: auto; min-height: 500px; }
+.sual-img-wrap {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    padding-bottom: 15px;
+    background-color: var(--surface);
+}
+#question-image {
+    width: 90%;
+    max-height: 320px;
+    object-fit: contain;
+    border-radius: 8px;
+    background: #fff; /* şəffaf PNG-lər qaranlıq temada da oxunsun */
+}
+.option-body { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.option-img {
+    max-width: 100%;
+    max-height: 200px;
+    object-fit: contain;
+    border-radius: 6px;
+    background: #fff;
+}
 .exit-bg {
     padding-top: 20px;
     padding-left: 20px;
@@ -1895,7 +1920,7 @@ body.dark-theme #report img {
     align-items: center;
     text-align: center;
 }
-.page-btn:hover:not(:disabled) { border-color: #B89A5A; color: #B89A5A; }
+.page-btn:hover:not(:disabled) { border-color: #B89A5A; color: #ffc956; }
 .page-btn.active { background: #B89A5A; border-color: #B89A5A; color: #fff; }
 .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 .page-dots { padding: 0 4px; opacity: 0.6; }
@@ -2344,6 +2369,9 @@ button:disabled {
     }
     .logo {
         display: none;
+    }
+    .add-pdf-btn {
+        font-size: 30px;
     }
     #premium-href {
         display: none;
