@@ -8,14 +8,15 @@
 body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 header{display:flex;gap:16px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--line)}
 header nav{display:flex;gap:6px;flex:1}main{max-width:1000px;margin:0 auto;padding:20px}
-button,input,select{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 12px}
+button,input,select,textarea{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 12px}
 button{cursor:pointer}button:hover,nav .on{border-color:var(--ac)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
 .danger{color:var(--bad)}.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.row input{flex:1;min-width:200px}
 table{width:100%;border-collapse:collapse;margin:10px 0}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
 th{color:var(--mut);font-weight:500}tr[data-id]{cursor:pointer}tr[data-id]:hover{background:var(--card)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px;margin-top:16px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin:10px 0}
-label{display:flex;flex-direction:column;gap:4px;color:var(--mut)}label input{background:var(--bg)}
+label{display:flex;flex-direction:column;gap:4px;color:var(--mut)}label input,label select,label textarea,textarea{background:var(--bg)}textarea{width:100%}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;overflow:auto;font:13px/1.5 ui-monospace,Consolas,monospace}
 .mut{color:var(--mut)}.ok{color:var(--ok)}.bad,.err{color:var(--bad)}h2,h3{margin:.3em 0}
 #login{max-width:340px;margin:20vh auto;padding:0 20px}#login form{display:flex;gap:8px}#login input{flex:1}
 #toast{position:fixed;bottom:20px;right:20px;background:var(--card);border:1px solid var(--ok);padding:10px 16px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity .2s}
@@ -25,10 +26,18 @@ label{display:flex;flex-direction:column;gap:4px;color:var(--mut)}label input{ba
 <form id="lf"><input id="pw" type="password" placeholder="Şifrə" autocomplete="current-password" required><button>Daxil ol</button></form>
 <p id="lerr" class="err"></p></div>
 <div id="app" hidden>
-<header><b>AtlasLab Admin</b><nav><button data-t="users" class="on">İstifadəçilər</button><button data-t="subs">Abunəliklər</button></nav><button id="out">Çıxış</button></header>
+<header><b>AtlasLab Admin</b><nav><button data-t="users" class="on">İstifadəçilər</button><button data-t="subs">Abunəliklər</button><button data-t="code">Kodlama əlavə et</button></nav><button id="out">Çıxış</button></header>
 <main>
 <section id="t-users"><form id="sf" class="row"><input id="q" placeholder="E-poçt, ad və ya user id"><button>Axtar</button></form><div id="res"></div><div id="detail"></div></section>
 <section id="t-subs" hidden><div class="row"><select id="flt"><option value="active">Aktiv</option><option value="expired">Bitmiş və ya ləğv olunmuş</option><option value="all">Hamısı</option></select></div><div id="slist"></div></section>
+<section id="t-code" hidden><div class="card"><h2>Yeni kodlama sualı</h2>
+<div class="grid"><label>Çətinlik<select id="c-diff"><option value="easy">Asan</option><option value="medium" selected>Orta</option><option value="hard">Çətin</option></select></label>
+<label>Sinif adı<input id="c-class" value="Solution"></label></div>
+<div id="c-main"></div>
+<h3>Şablon önizləməsi</h3><select id="c-lang"><option value="py">Python</option><option value="js">JavaScript</option></select><pre id="c-prev"></pre>
+<h3>Köməkçi addımlar (istəyə bağlı)</h3><p class="mut">Çətinlik çəkən istifadəçilər üçün əsas sualı kiçik addımlara böl. Hər addımın öz funksiyası və testləri olur.</p>
+<div id="c-steps"></div><button type="button" id="c-addstep">+ Addım əlavə et</button>
+<p id="c-err" class="err"></p><button id="c-save">Sualı, testləri və addımları yadda saxla</button></div></section>
 </main></div><div id="toast"></div>
 <script>
 const API='https://xoebhhdirsvjorjlrfzi.supabase.co/functions/v1/admin-api';
@@ -36,14 +45,14 @@ let token=sessionStorage.getItem('adm_t');
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dt=s=>s?new Date(s).toLocaleString('az-AZ'):'—';
-const MSG={invalid:'Şifrə yanlışdır',locked:'Çox cəhd edildi. 15 dəqiqə sonra yenidən cəhd edin',name_taken:'Bu ad artıq istifadədədir',unauthorized:'Sessiya bitdi'};
+const MSG={invalid:'Şifrə yanlışdır',locked:'Çox cəhd edildi. 15 dəqiqə sonra yenidən cəhd edin',name_taken:'Bu ad artıq istifadədədir',unauthorized:'Sessiya bitdi',invalid_data:'Məlumatlarda xəta var'};
 function toast(m,bad){const t=$('#toast');t.textContent=m;t.className=bad?'bad show':'show';setTimeout(()=>t.className='',3500)}
 const run=async fn=>{try{await fn()}catch(x){toast(x.message,1)}};
 async function api(action,body={}){
   const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','x-admin-token':token||''},body:JSON.stringify({action,...body})});
   const j=await r.json().catch(()=>({}));
   if(r.status===401&&action!=='login'){logout();throw new Error(MSG.unauthorized+', yenidən daxil olun')}
-  if(!r.ok)throw new Error(MSG[j.error]||j.error||('Xəta '+r.status));
+  if(!r.ok){const e=new Error(MSG[j.error]||j.error||('Xəta '+r.status));e.details=j.details;throw e}
   return j;
 }
 function show(){$('#login').hidden=!!token;$('#app').hidden=!token}
@@ -54,8 +63,8 @@ $('#lf').onsubmit=async e=>{e.preventDefault();$('#lerr').textContent='';
   catch(x){$('#lerr').textContent=x.message}};
 document.querySelectorAll('nav [data-t]').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav [data-t]').forEach(x=>x.classList.toggle('on',x===b));
-  $('#t-users').hidden=b.dataset.t!=='users';$('#t-subs').hidden=b.dataset.t!=='subs';
-  if(b.dataset.t==='subs')loadSubs()});
+  document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='t-'+b.dataset.t);
+  if(b.dataset.t==='subs')loadSubs();if(b.dataset.t==='code')initCode()});
 
 async function search(q){await run(async()=>{const{data}=await api('users.search',{q});
   $('#res').innerHTML=data.length?'<table><tr><th>Ad</th><th>E-poçt</th><th>Elo</th><th>Qeydiyyat</th></tr>'+data.map(u=>
@@ -91,5 +100,55 @@ async function loadSubs(){await run(async()=>{const{data}=await api('subs.list',
    return `<tr data-id="${esc(s.user_id)}"><td>${esc(s.email)}</td><td>${esc(s.plan_adi)}</td><td>${dt(s.bitis_tarixi)}</td><td>${on?left+' gün':'—'}</td><td class="${on?'ok':'bad'}">${on?'Aktiv':'Bitib'}</td></tr>`}).join('')+'</table>':'<p class="mut">Abunəlik tapılmadı</p>'})}
 $('#flt').onchange=loadSubs;
 $('#slist').onclick=e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;document.querySelector('nav [data-t=users]').click();openUser(tr.dataset.id)};
+
+const TYPES=['int','float','str','bool','List[int]','List[str]','List[float]','List[bool]','List[List[int]]'];
+const topts=TYPES.map(t=>`<option>${t}</option>`).join('');
+const specHTML=()=>`<div class="grid"><label>Başlıq *<input class="f-title"></label><label>Funksiya adı *<input class="f-fn" placeholder="isPalindrome"></label>
+<label>Qaytarma tipi *<select class="f-rt">${topts}</select></label></div>
+<label>İzah / şərt *<textarea class="f-desc" rows="4"></textarea></label>
+<h3>Parametrlər</h3><div class="p-list"></div><button type="button" class="p-add">+ Parametr</button>
+<h3>Test keysləri</h3><p class="mut">List tipləri JSON massiv kimi yazılır, məs. [1,2,3]. Əvvəl parametrləri doldur, sonra test əlavə et.</p><div class="t-list"></div><button type="button" class="t-add">+ Test</button>`;
+const cParams=b=>[...b.querySelectorAll('.p-list>.row')].map(r=>({name:r.querySelector('.p-name').value.trim(),type:r.querySelector('.p-type').value}));
+function wire(b){
+  b.querySelector('.p-add').onclick=()=>{const r=document.createElement('div');r.className='row';
+    r.innerHTML=`<input class="p-name" placeholder="ad (məs. x)"><select class="p-type">${topts}</select><button type="button" class="danger">✕</button>`;
+    r.querySelector('button').onclick=()=>r.remove();b.querySelector('.p-list').appendChild(r)};
+  b.querySelector('.t-add').onclick=()=>{const ps=cParams(b);if(!ps.length||ps.some(p=>!p.name))return toast('Əvvəl parametrləri doldur',1);
+    const g=document.createElement('div');g.className='card';
+    g.innerHTML=`<div class="grid">${ps.map(p=>`<label>${esc(p.name)} (${esc(p.type)})<input class="t-in" data-n="${esc(p.name)}" data-t="${esc(p.type)}"></label>`).join('')}<label>Gözlənilən nəticə<input class="t-exp"></label></div><button type="button" class="danger">Testi sil</button>`;
+    g.querySelector('button').onclick=()=>g.remove();b.querySelector('.t-list').appendChild(g)};
+  b.querySelector('.p-add').click()}
+function parseVal(raw,t){raw=(raw??'').trim();
+  if(t==='int')return parseInt(raw,10);if(t==='float')return parseFloat(raw);if(t==='str')return raw;
+  if(t==='bool'){if(!/^(true|false)$/i.test(raw))throw new Error('bool üçün true və ya false yaz');return raw.toLowerCase()==='true'}
+  return JSON.parse(raw)}
+function spec(b,label){const rt=b.querySelector('.f-rt').value;
+  const tests=[...b.querySelectorAll('.t-list>.card')].map((g,j)=>{try{const input_data={};
+    g.querySelectorAll('.t-in').forEach(i=>{input_data[i.dataset.n]=parseVal(i.value,i.dataset.t)});
+    const e=g.querySelector('.t-exp').value;if(!e.trim())throw new Error('gözlənilən nəticə boşdur');
+    return{input_data,expected_output:parseVal(e,rt)}}catch(x){throw new Error(`${label}, test ${j+1}: ${x.message}`)}});
+  return{title:b.querySelector('.f-title').value.trim(),description:b.querySelector('.f-desc').value.trim(),
+    function_name:b.querySelector('.f-fn').value.trim(),return_type:rt,params:cParams(b),tests}}
+const jsT=t=>{if(t==='int'||t==='float')return'number';if(t==='str')return'string';if(t==='bool')return'boolean';const m=/^List\[(.+)\]$/.exec(t);return m?jsT(m[1])+'[]':t};
+function preview(){const b=$('#c-main');if(!b.firstChild)return;
+  const cn=$('#c-class').value.trim()||'Solution',fn=b.querySelector('.f-fn').value.trim()||'functionName',rt=b.querySelector('.f-rt').value,
+    ps=cParams(b).map(p=>({...p,name:p.name||'param'}));
+  $('#c-prev').textContent=$('#c-lang').value==='js'
+   ?`/**\n${ps.map(p=>` * @param {${jsT(p.type)}} ${p.name}\n`).join('')} * @return {${jsT(rt)}}\n */\nvar ${fn} = function(${ps.map(p=>p.name).join(', ')}) {\n    \n};`
+   :`${ps.some(p=>p.type.startsWith('List'))||rt.startsWith('List')?'from typing import List\n\n':''}class ${cn}:\n    def ${fn}(self${ps.map(p=>', '+p.name+': '+p.type).join('')}) -> ${rt}:\n        `}
+function numSteps(){[...$('#c-steps').children].forEach((b,i)=>{b.querySelector('.s-h').textContent='Addım '+(i+1)})}
+function addStep(){const b=document.createElement('div');b.className='card';
+  b.innerHTML='<h3 class="s-h"></h3>'+specHTML()+'<button type="button" class="danger s-del">Addımı sil</button>';
+  wire(b);b.querySelector('.s-del').onclick=()=>{b.remove();numSteps()};$('#c-steps').appendChild(b);numSteps()}
+function initCode(){if($('#c-main').firstChild)return;$('#c-main').innerHTML=specHTML();wire($('#c-main'));preview()}
+$('#t-code').addEventListener('input',preview);$('#t-code').addEventListener('click',()=>setTimeout(preview));
+$('#c-addstep').onclick=addStep;
+$('#c-save').onclick=async()=>{$('#c-err').textContent='';
+  try{const m=spec($('#c-main'),'Əsas sual');
+    const steps=[...$('#c-steps').children].map((b,i)=>spec(b,'Addım '+(i+1)));
+    const{data}=await api('problems.create',{...m,difficulty:$('#c-diff').value,class_name:$('#c-class').value.trim()||'Solution',steps});
+    toast(`Əlavə olundu. Problem ID: ${data.id} (${m.tests.length} test, ${steps.length} addım)`);
+    $('#c-main').innerHTML='';$('#c-steps').innerHTML='';$('#c-diff').value='medium';$('#c-class').value='Solution';initCode()}
+  catch(x){$('#c-err').innerHTML=[x.message,...(x.details||[])].map(esc).join('<br>')}};
 show();if(token)search('');
 </script></body></html>
