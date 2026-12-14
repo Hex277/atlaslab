@@ -298,12 +298,18 @@ if (window.location.pathname.endsWith("statistics.html")) {
 
         const { data: statsData, error: statsError } = await client
             .from('user_stats')
-            .select('*')
+            .select('user_id, display_name, elo_rating, total_answered_questions, total_correct_answers, quizzes_completed')
+            .gt('quizzes_completed', 0)
             .order('elo_rating', { ascending: false })
             .limit(30);
 
         if (statsError || !statsData) return;
-
+        const activeQuizUsers = statsData.filter(row => (Number(row.quizzes_completed) || 0) > 0);
+        if (activeQuizUsers.length === 0) {
+            const tbody = document.getElementById('leaderboardBody');
+            if (tbody) tbody.innerHTML = '';
+            return;
+        }
         const userIds = statsData.map(row => row.user_id);
 
         const { data: premiumData, error: premiumError } = await client
@@ -841,32 +847,37 @@ if (window.location.pathname.includes("profile.html")) {
         const deleteBtn = document.querySelector('.btn-delete');
         if (deleteBtn) {
             deleteBtn.addEventListener('click', async () => {
-                const deleteBtn = document.querySelector('.btn-delete');
-                if (isConfirmed) {
-                    deleteBtn.textContent = "Göndərilir...";
-                    deleteBtn.disabled = true;
+                const isConfirmed = await showMessage(
+                    "Hesabınızı silmək istədiyinizə əminsiniz? Bu əməliyyat geri qaytarılmaya bilər.",
+                    "confirm"
+                );
 
-                    const { data: result, error: rpcError } = await supabaseClient.rpc('request_account_deletion');
+                if (!isConfirmed) return;
 
-                    if (rpcError) {
-                        await showMessage("Sorğu göndərilərkən xəta baş verdi: " + rpcError.message);
-                        deleteBtn.textContent = "Hesabı sil";
-                        deleteBtn.disabled = false;
-                        return;
-                    }
+                const originalText = deleteBtn.textContent;
+                deleteBtn.textContent = "Göndərilir...";
+                deleteBtn.disabled = true;
 
-                    if (result === 'already') {
-                        await showMessage("Sizin hesab silmə istəyiniz artıq qeydə alınıb və hazırda icra olunur.", "showMessage", "Tamam");
-                        deleteBtn.textContent = "Hesabı sil";
-                        deleteBtn.disabled = false;
-                        return;
-                    }
+                const { data: result, error: rpcError } = await supabaseClient.rpc('request_account_deletion');
 
-                    await showMessage("Hesab silmə tələbiniz qeydə alındı. 1 həftə içərisində hesabınız tamamilə silinəcək.", "showMessage", "Tamam");
-
-                    await supabaseClient.auth.signOut();
-                    window.location.href = "login.html";
+                if (rpcError) {
+                    await showMessage("Sorğu göndərilərkən xəta baş verdi: " + rpcError.message);
+                    deleteBtn.textContent = originalText;
+                    deleteBtn.disabled = false;
+                    return;
                 }
+
+                if (result === 'already') {
+                    await showMessage("Sizin hesab silmə istəyiniz artıq qeydə alınıb və hazırda icra olunur.", "showMessage", "Tamam");
+                    deleteBtn.textContent = originalText;
+                    deleteBtn.disabled = false;
+                    return;
+                }
+
+                await showMessage("Hesab silmə tələbiniz qeydə alındı. 1 həftə içərisində hesabınız tamamilə silinəcək.", "showMessage", "Tamam");
+
+                await supabaseClient.auth.signOut();
+                window.location.href = "login.html";
             });
         }
 
