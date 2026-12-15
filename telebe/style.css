@@ -2466,3 +2466,441 @@ button:disabled {
         padding: 15px;
     }
 }
+
+
+/* ═══════════════════════════════════════════════════════════════
+   MOTION & POLISH LAYER  (Tələbə bölməsi)
+   Yalnız animasiya və incə gözəlləşdirmələr. Rənglər, layout və
+   funksiyalar dəyişmir. Bu blok faylın ən sonundadır; silsəniz
+   sayt əvvəlki görünüşünə qayıdır.
+   ═══════════════════════════════════════════════════════════════ */
+
+:root {
+  --ease-out:    cubic-bezier(.22, 1, .36, 1);
+  --ease-spring: cubic-bezier(.34, 1.4, .64, 1);
+  --shadow-soft: 0 1px 2px rgba(20,18,16,.05), 0 6px 20px rgba(20,18,16,.06);
+  --shadow-lift: 0 2px 4px rgba(20,18,16,.06), 0 14px 32px rgba(20,18,16,.12);
+  --gold-ring:   0 0 0 3px rgba(184,154,90,.22);
+}
+
+body.dark-theme {
+  --shadow-soft: 0 1px 2px rgba(0,0,0,.35), 0 6px 20px rgba(0,0,0,.28);
+  --shadow-lift: 0 2px 4px rgba(0,0,0,.40), 0 14px 32px rgba(0,0,0,.45);
+}
+
+/* Dairəvi nəticənin dolması üçün (dəstəkləməyən brauzerlərdə dərhal göstərilir) */
+@property --degrees {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+
+/* ─── Keyframes ─── */
+@keyframes fx-rise    { from { opacity: 0; transform: translateY(14px); }           to { opacity: 1; transform: none; } }
+@keyframes fx-fade    { from { opacity: 0; }                                         to { opacity: 1; } }
+@keyframes fx-pop     { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes fx-drop    { from { opacity: 0; transform: translateY(-6px); }            to { opacity: 1; transform: none; } }
+@keyframes fx-glow    { 0%, 100% { opacity: .45; transform: scale(.92); }            50% { opacity: 1; transform: scale(1.08); } }
+@keyframes fx-beat    { 0%, 100% { transform: scale(1); }                            50% { transform: scale(1.07); } }
+@keyframes fx-shake   { 0%, 100% { transform: none; } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+@keyframes fx-correct { 0% { transform: scale(1); } 40% { transform: scale(1.015); box-shadow: 0 0 0 4px rgba(46,204,113,.25); } 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(46,204,113,0); } }
+@keyframes fx-fill    { from { --degrees: 0deg; } }
+
+/* Mövcud fadeInUp iki dəfə təyin olunub və sonuncusu (translate(-50, 10px)) etibarsızdır,
+   ona görə kartlar sürüşmürdü. Aşağıdakı ikisi bunu düzəldir.
+   Son kadrda transform yazılmır ki, hover qalxması işləməyə davam etsin. */
+@keyframes fx-card-in  { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; } }
+@keyframes fx-menu-up  { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+/* ─── Seçim rəngi, fokus, scrollbar ─── */
+::selection {
+  background: rgba(184,154,90,.28);
+}
+
+:where(a, button, select, input, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  box-shadow: var(--gold-ring);
+}
+
+input,
+select,
+textarea {
+  transition: border-color .25s ease, box-shadow .3s var(--ease-out), background-color .25s ease;
+}
+
+#menu-bar,
+.leaderboard-container,
+.info-modal-body,
+.ixtisaslar-content {
+  scrollbar-width: thin;
+  scrollbar-color: var(--gold) transparent;
+}
+
+/* ═══════════════════════════════════════════
+   1. PRELOADER
+   ═══════════════════════════════════════════ */
+.logo-wrapper::before {
+  content: "";
+  position: absolute;
+  inset: -26px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(200,169,110,.32), transparent 68%);
+  animation: fx-glow 1.5s ease-in-out infinite;
+  z-index: 0;
+}
+
+.al-border { animation: spinLogo 1s var(--ease-out) forwards; }
+.al-center { animation: fx-beat 1s ease-in-out; }
+
+#preloader {
+  transition: opacity .6s ease, visibility .6s ease;
+}
+
+.logo-wrapper {
+  transition: transform .6s var(--ease-out), opacity .5s ease;
+}
+
+#preloader.hidden .logo-wrapper {
+  transform: scale(1.18);
+  opacity: 0;
+}
+
+/* ═══════════════════════════════════════════
+   2. SƏHİFƏ AÇILIŞI — preloader gedəndə bir dəfə, ardıcıl
+   ═══════════════════════════════════════════ */
+#preloader.hidden ~ * :is(.header-bg, .infotext-bg, .profile-container, .giris-container) {
+  animation: fx-rise .7s var(--ease-out) backwards;
+}
+
+#preloader.hidden ~ * .search-bg {
+  animation: fx-rise .7s var(--ease-out) .08s backwards;
+}
+
+#preloader.hidden ~ * :is(.filter-bg, .movcud-fenn-bg) {
+  animation: fx-rise .7s var(--ease-out) .16s backwards;
+}
+
+/* Statistika səhifəsi */
+#preloader.hidden ~ * .stats-dashboard         { animation: fx-rise .7s var(--ease-out) .06s backwards; }
+#preloader.hidden ~ * .stats-chart-container   { animation: fx-rise .7s var(--ease-out) .14s backwards; }
+#preloader.hidden ~ * .leaderboard-container   { animation: fx-rise .7s var(--ease-out) .22s backwards; }
+
+/* Quiz səhifəsi: böyük konteyner yalnız solğun görünür */
+#preloader.hidden ~ * .sual-bg {
+  animation: fx-fade .5s ease backwards;
+}
+
+/* Premium planlar */
+#preloader.hidden ~ * .plan-card {
+  animation: fx-rise .6s var(--ease-out) .10s backwards;
+}
+#preloader.hidden ~ * .plan-card:nth-child(2) { animation-delay: .18s; }
+#preloader.hidden ~ * .plan-card:nth-child(3) { animation-delay: .26s; }
+#preloader.hidden ~ * .plan-card:nth-child(4) { animation-delay: .34s; }
+
+/* Fənn kartları: mövcud .animate-card istifadə olunur, yalnız düzgün keyframe verilir */
+.animate-card {
+  animation-name: fx-card-in;
+  animation-timing-function: var(--ease-out);
+}
+
+/* ═══════════════════════════════════════════
+   3. TOP BAR, PREMIUM, LİMİT, TEMA
+   ═══════════════════════════════════════════ */
+.top-bar {
+  transition: background .4s var(--ease), border-color .4s var(--ease),
+              backdrop-filter .4s, box-shadow .4s ease;
+}
+
+.top-bar.scrolled {
+  box-shadow: 0 6px 24px rgba(20,18,16,.08);
+}
+
+body.dark-theme .top-bar.scrolled {
+  box-shadow: 0 6px 24px rgba(0,0,0,.45);
+}
+
+.logo img,
+#atlaslab-logo {
+  transition: transform .35s var(--ease-out);
+}
+
+.premium {
+  transition: box-shadow .3s ease, transform .3s var(--ease-out);
+}
+
+/* Limit bitəndə bir dəfə titrəyir */
+.limit-empty {
+  animation: fx-shake .5s ease;
+}
+
+#theme-img {
+  transition: transform .5s var(--ease-spring);
+}
+
+@media (hover: hover) {
+  .logo img:hover,
+  #atlaslab-logo:hover { transform: scale(1.04); }
+
+  .premium:hover { transform: translateX(-50%) translateY(-1px); }
+  .theme-mode button:hover #theme-img { transform: rotate(20deg); }
+}
+
+.theme-mode button:active #theme-img {
+  transform: rotate(180deg) scale(.85);
+}
+
+/* ═══════════════════════════════════════════
+   4. SOL MENYU (mövcud visibility keçidi qorunur)
+   ═══════════════════════════════════════════ */
+#menu-bar {
+  transition: transform .45s var(--ease-out), visibility 0s linear .45s, box-shadow .45s ease;
+}
+
+#menu-bar.menu-open {
+  transition: transform .45s var(--ease-out), visibility 0s linear 0s, box-shadow .45s ease;
+  box-shadow: 10px 0 40px rgba(20,18,16,.18);
+}
+
+body.dark-theme #menu-bar.menu-open {
+  box-shadow: 10px 0 40px rgba(0,0,0,.55);
+}
+
+#menu-bar a:not(#name-text) {
+  position: relative;
+}
+
+#menu-bar a:not(#name-text)::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--gold);
+  transform: scaleY(0);
+  transition: transform .25s var(--ease-out);
+}
+
+#menu-bar a:not(#name-text):hover::before,
+#menu-bar a:not(#name-text)[aria-current="page"]::before {
+  transform: scaleY(1);
+}
+
+/* Cari səhifə (HTML-də aria-current="page" əlavə edildikdə) */
+#menu-bar a[aria-current="page"] {
+  opacity: 1 !important;
+  color: var(--gold) !important;
+  font-weight: 600;
+}
+
+/* Alt menyu açılanda linklər ardıcıl düşür */
+#abituriyent-menu.open > a,
+#telebe-menu.open > a,
+#kodlama-menu.open > a {
+  animation: fx-drop .4s var(--ease-out) backwards;
+}
+#abituriyent-menu.open > a:nth-child(2), #telebe-menu.open > a:nth-child(2), #kodlama-menu.open > a:nth-child(2) { animation-delay: .04s; }
+#abituriyent-menu.open > a:nth-child(3), #telebe-menu.open > a:nth-child(3), #kodlama-menu.open > a:nth-child(3) { animation-delay: .08s; }
+#abituriyent-menu.open > a:nth-child(4), #telebe-menu.open > a:nth-child(4), #kodlama-menu.open > a:nth-child(4) { animation-delay: .12s; }
+#abituriyent-menu.open > a:nth-child(5), #telebe-menu.open > a:nth-child(5), #kodlama-menu.open > a:nth-child(5) { animation-delay: .16s; }
+#abituriyent-menu.open > a:nth-child(6), #telebe-menu.open > a:nth-child(6) { animation-delay: .20s; }
+#abituriyent-menu.open > a:nth-child(7) { animation-delay: .24s; }
+
+/* ═══════════════════════════════════════════
+   5. DÜYMƏLƏR — basanda cavab verir
+   ═══════════════════════════════════════════ */
+button:not(:disabled),
+.btn-blue {
+  transition: background-color .3s ease, border-color .3s ease, color .3s ease,
+              transform .18s var(--ease-out), box-shadow .25s ease, opacity .25s ease;
+}
+
+button:not(:disabled):active,
+.btn-blue:active {
+  transform: scale(.97);
+}
+
+@media (hover: hover) {
+  .btn-save:hover,
+  .btn-blue:hover,
+  .buy-premium-btn:hover,
+  .btn-plan:hover,
+  #okBtn:hover,
+  #confirmBtn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(184,154,90,.35);
+  }
+}
+
+/* ═══════════════════════════════════════════
+   6. FƏNN KARTLARI VƏ FİLTR
+   ═══════════════════════════════════════════ */
+.subject-card {
+  transition: transform .3s var(--ease-out), box-shadow .3s ease,
+              background-color .3s ease, border-color .3s ease;
+}
+
+.subject-card:active {
+  transform: scale(.985);
+}
+
+.card-icon {
+  transition: transform .35s var(--ease-spring);
+}
+
+@media (hover: hover) {
+  .subject-card:hover .card-icon {
+    transform: scale(1.08) rotate(-3deg);
+  }
+}
+
+.filter-group select {
+  transition: border-color .25s ease, box-shadow .3s var(--ease-out);
+}
+
+.plan-card:active {
+  transform: scale(.985);
+}
+
+/* ═══════════════════════════════════════════
+   7. QUIZ — cavablar və irəliləyiş
+   ═══════════════════════════════════════════ */
+/* Suallar yüklənəndə variantlar ardıcıl gəlir */
+.option-btn {
+  animation: fx-rise .4s var(--ease-out) backwards;
+  transition: background-color .25s ease, border-color .25s ease,
+              transform .2s var(--ease-out), opacity .25s ease;
+}
+.option-btn:nth-child(2) { animation-delay: .05s; }
+.option-btn:nth-child(3) { animation-delay: .10s; }
+.option-btn:nth-child(4) { animation-delay: .15s; }
+.option-btn:nth-child(5) { animation-delay: .20s; }
+
+@media (hover: hover) {
+  .option-btn:not(.correct):not(.wrong):hover {
+    transform: translateX(3px);
+    border-color: var(--gold);
+  }
+}
+
+/* Cavabın nəticəsi hiss olunsun */
+.option-btn.correct { animation: fx-correct .5s var(--ease-out); }
+.option-btn.wrong   { animation: fx-shake .4s ease; }
+
+/* Səs menyusu: mövcud animasiya translateX(-50%) mərkəzləməsini pozurdu */
+#custom-noise-menu {
+  animation: fx-menu-up .2s var(--ease-out);
+}
+
+.page-btn {
+  transition: background-color .25s ease, border-color .25s ease, color .25s ease, transform .18s var(--ease-out);
+}
+
+/* ═══════════════════════════════════════════
+   8. NƏTİCƏ SƏHİFƏSİ
+   ═══════════════════════════════════════════ */
+.result-container > * {
+  animation: fx-rise .55s var(--ease-out) backwards;
+}
+.result-container > :nth-child(2) { animation-delay: .06s; }
+.result-container > :nth-child(3) { animation-delay: .12s; }
+.result-container > :nth-child(4) { animation-delay: .18s; }
+.result-container > :nth-child(5) { animation-delay: .24s; }
+.result-container > :nth-child(6) { animation-delay: .30s; }
+
+/* Dairə 0-dan nəticəyə qədər dolur */
+.circle-progress {
+  animation: fx-fill 1.2s var(--ease-out) .25s backwards;
+}
+
+.stat-row {
+  animation: fx-fade .5s ease backwards;
+}
+.stat-row:nth-child(1) { animation-delay: .35s; }
+.stat-row:nth-child(2) { animation-delay: .42s; }
+.stat-row:nth-child(3) { animation-delay: .49s; }
+.stat-row:nth-child(4) { animation-delay: .56s; }
+.stat-row:nth-child(5) { animation-delay: .63s; }
+
+/* ═══════════════════════════════════════════
+   9. STATİSTİKA — reytinq cədvəli
+   ═══════════════════════════════════════════ */
+.leaderboard-table tbody tr {
+  transition: background-color .2s ease;
+}
+
+.leaderboard-table tbody td:first-child {
+  transition: box-shadow .25s var(--ease-out);
+}
+
+.leaderboard-table tbody tr:hover td:first-child {
+  box-shadow: inset 3px 0 0 var(--gold);
+}
+
+/* Siyahı dəyişəndə (filtr seçimi) ilk sətirlər solğun gəlir */
+.leaderboard-table tbody tr:nth-child(-n+10) {
+  animation: fx-fade .4s ease backwards;
+}
+.leaderboard-table tbody tr:nth-child(2)  { animation-delay: .03s; }
+.leaderboard-table tbody tr:nth-child(3)  { animation-delay: .06s; }
+.leaderboard-table tbody tr:nth-child(4)  { animation-delay: .09s; }
+.leaderboard-table tbody tr:nth-child(5)  { animation-delay: .12s; }
+.leaderboard-table tbody tr:nth-child(6)  { animation-delay: .15s; }
+.leaderboard-table tbody tr:nth-child(7)  { animation-delay: .18s; }
+.leaderboard-table tbody tr:nth-child(8)  { animation-delay: .21s; }
+.leaderboard-table tbody tr:nth-child(9)  { animation-delay: .24s; }
+.leaderboard-table tbody tr:nth-child(10) { animation-delay: .27s; }
+
+.premium-overlay {
+  animation: fx-fade .4s ease;
+}
+
+/* ═══════════════════════════════════════════
+   10. PƏNCƏRƏLƏR — açılış hərəkəti
+   ═══════════════════════════════════════════ */
+.message-overlay,
+.action-overlay,
+.info-modal-overlay {
+  animation: fx-fade .25s ease;
+}
+
+.message-bar {
+  transform: none;
+  animation: fx-pop .38s var(--ease-spring);
+}
+
+.action-modal,
+.info-modal-content {
+  animation: fx-pop .38s var(--ease-spring);
+}
+
+.close-modal {
+  display: inline-block;
+  transition: transform .3s var(--ease-out), color .2s ease;
+}
+
+@media (hover: hover) {
+  .close-modal:hover { transform: rotate(90deg); }
+}
+
+/* ═══════════════════════════════════════════
+   11. Hərəkəti azaltmaq istəyən istifadəçilər üçün
+   ═══════════════════════════════════════════ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}

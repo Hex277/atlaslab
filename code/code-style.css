@@ -1089,7 +1089,6 @@ body.workspace-page { overflow: hidden; }
   padding: 11px 15px;
   font-size: 13px; font-weight: 600;
   cursor: pointer; border: none; background: none;
-  border-bottom: 2px solid transparent;
   color: var(--muted);
   transition: color 0.2s, border-color 0.2s;
 }
@@ -1266,13 +1265,7 @@ body.workspace-page { overflow: hidden; }
   flex: 1; min-height: 0;
   position: relative;
 }
-monaco.editor.create(container, {
-    // ... mövcud ayarların
-    glyphMargin: false,          // soldakı boş breakpoint sahəsini silir
-    folding: false,              // kod qatlama oxları üçün yeri silir (istəsən true saxla)
-    lineNumbersMinChars: 2,      // nömrə sütununun minimum eni (defolt 5)
-    lineDecorationsWidth: 12     // nömrə ilə kod arasındakı boşluq (px)
-});
+
 /* Console */
 .console-panel {
   height: 210px; flex-shrink: 0;
@@ -1445,4 +1438,416 @@ monaco.editor.create(container, {
     .problems-table td:nth-child(1) { display: none; }
     .diff-filter { flex-wrap: wrap; }
     .col-diff   { width: 60px; }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   MOTION & POLISH LAYER  (Kodlama bölməsi)
+   Yalnız animasiya və incə gözəlləşdirmələr. Rənglər, layout və
+   funksiyalar dəyişmir. Bu blok faylın ən sonundadır; silsəniz
+   sayt əvvəlki görünüşünə qayıdır.
+   ═══════════════════════════════════════════════════════════════ */
+
+:root {
+  --ease-out:    cubic-bezier(.22, 1, .36, 1);
+  --shadow-soft: 0 1px 2px rgba(20,18,16,.05), 0 6px 20px rgba(20,18,16,.06);
+  --shadow-lift: 0 2px 4px rgba(20,18,16,.06), 0 14px 32px rgba(20,18,16,.12);
+  --gold-ring:   0 0 0 3px rgba(184,154,90,.22);
+}
+
+body.dark-theme {
+  --shadow-soft: 0 1px 2px rgba(0,0,0,.35), 0 6px 20px rgba(0,0,0,.28);
+  --shadow-lift: 0 2px 4px rgba(0,0,0,.40), 0 14px 32px rgba(0,0,0,.45);
+}
+
+/* ─── Keyframes ─── */
+@keyframes fx-rise   { from { opacity: 0; transform: translateY(14px); }           to { opacity: 1; transform: none; } }
+@keyframes fx-row    { from { opacity: 0; transform: translateY(8px); }             to { opacity: 1; transform: none; } }
+@keyframes fx-fade   { from { opacity: 0; }                                          to { opacity: 1; } }
+@keyframes fx-pop    { from { opacity: 0; transform: translateY(10px) scale(.96); }  to { opacity: 1; transform: none; } }
+@keyframes fx-drop   { from { opacity: 0; transform: translateY(-6px); }             to { opacity: 1; transform: none; } }
+@keyframes fx-tab    { from { opacity: 0; transform: translateY(6px); }              to { opacity: 1; transform: none; } }
+@keyframes fx-glow   { 0%, 100% { opacity: .45; transform: scale(.92); }             50% { opacity: 1; transform: scale(1.08); } }
+@keyframes fx-beat   { 0%, 100% { transform: scale(1); }                             50% { transform: scale(1.07); } }
+@keyframes fx-float  { 0%, 100% { transform: translateY(0); }                        50% { transform: translateY(-8px); } }
+@keyframes fx-shake  { 0%, 100% { transform: none; } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+@keyframes fx-check  { from { opacity: 0; transform: scale(.3) rotate(-30deg); }     to { opacity: 1; transform: none; } }
+@keyframes fx-term   { from { opacity: 0; transform: translateX(-5px); }            to { opacity: 1; transform: none; } }
+@keyframes fx-pass-in {
+  0%   { opacity: 0; transform: translateY(10px); }
+  60%  { opacity: 1; transform: none; box-shadow: 0 0 0 4px rgba(22,163,74,.22); }
+  100% { opacity: 1; transform: none; box-shadow: 0 0 0 0 rgba(22,163,74,0); }
+}
+@keyframes fx-fail-in {
+  0%   { opacity: 0; transform: translateX(-8px); }
+  30%  { opacity: 1; transform: translateX(6px); }
+  55%  { transform: translateX(-4px); }
+  80%  { transform: translateX(2px); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* ─── Seçim rəngi, fokus, scrollbar ─── */
+::selection {
+  background: rgba(184,154,90,.28);
+}
+
+:where(a, button, select, input, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+input:focus,
+select:focus,
+textarea:focus,
+.search-wrap input:focus {
+  box-shadow: var(--gold-ring);
+}
+
+#menu-bar,
+.table-wrap,
+.step-lang-dropdown {
+  scrollbar-width: thin;
+  scrollbar-color: var(--gold) transparent;
+}
+
+/* ═══════════════════════════════════════════
+   1. PRELOADER
+   ═══════════════════════════════════════════ */
+.logo-wrapper::before {
+  content: "";
+  position: absolute;
+  inset: -26px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(200,169,110,.32), transparent 68%);
+  animation: fx-glow 1.5s ease-in-out infinite;
+  z-index: 0;
+}
+
+.al-border { animation: spinLogo 1s var(--ease-out) forwards; }
+.al-center { animation: fx-beat 1s ease-in-out; }
+
+#preloader {
+  transition: opacity .6s ease, visibility .6s ease;
+}
+
+.logo-wrapper {
+  transition: transform .6s var(--ease-out), opacity .5s ease;
+}
+
+#preloader.hidden .logo-wrapper {
+  transform: scale(1.18);
+  opacity: 0;
+}
+
+/* ═══════════════════════════════════════════
+   2. SƏHİFƏ AÇILIŞI — preloader gedəndə bir dəfə, ardıcıl
+   ═══════════════════════════════════════════ */
+#preloader.hidden ~ * .page-header h1,
+#preloader.hidden ~ * .header-bg {
+  animation: fx-rise .7s var(--ease-out) backwards;
+}
+
+/* Sitat: hamıdan sonra, yavaş-yavaş */
+#preloader.hidden ~ * .page-header p {
+  animation: fx-fade 1s ease .3s backwards;
+}
+
+#preloader.hidden ~ * .stats-bar .stat-card {
+  animation: fx-rise .6s var(--ease-out) .08s backwards;
+}
+#preloader.hidden ~ * .stats-bar .stat-card:nth-child(2) { animation-delay: .13s; }
+#preloader.hidden ~ * .stats-bar .stat-card:nth-child(3) { animation-delay: .18s; }
+#preloader.hidden ~ * .stats-bar .stat-card:nth-child(4) { animation-delay: .23s; }
+#preloader.hidden ~ * .stats-bar .stat-card:nth-child(5) { animation-delay: .28s; }
+
+#preloader.hidden ~ * .filters-bar {
+  animation: fx-rise .7s var(--ease-out) .18s backwards;
+}
+
+/* İş sahəsi (məsələ səhifəsi): iki panel solğun açılır.
+   Monaco ölçü hesabladığı üçün burada transform işlədilmir. */
+#preloader.hidden ~ * :is(.problem-panel, .editor-panel) {
+  animation: fx-fade .5s ease backwards;
+}
+#preloader.hidden ~ * .editor-panel { animation-delay: .1s; }
+
+/* ═══════════════════════════════════════════
+   3. TOP BAR, PREMIUM, LİMİT, TEMA
+   ═══════════════════════════════════════════ */
+.top-bar {
+  transition: background .4s var(--ease), border-color .4s var(--ease),
+              backdrop-filter .4s, box-shadow .4s ease;
+}
+
+.top-bar.scrolled {
+  box-shadow: 0 6px 24px rgba(20,18,16,.08);
+}
+
+body.dark-theme .top-bar.scrolled {
+  box-shadow: 0 6px 24px rgba(0,0,0,.45);
+}
+
+.logo img,
+#atlaslab-logo {
+  transition: transform .35s var(--ease-out);
+}
+
+.premium {
+  transition: box-shadow .3s ease, transform .3s var(--ease-out);
+}
+
+/* Limit bitəndə bir dəfə titrəyir */
+.limit-empty {
+  animation: fx-shake .5s ease;
+}
+
+#theme-img {
+  transition: transform .5s var(--ease-spring);
+}
+
+@media (hover: hover) {
+  .logo img:hover,
+  #atlaslab-logo:hover { transform: scale(1.04); }
+
+  .premium:hover { transform: translateX(-50%) translateY(-1px); }
+  .theme-mode button:hover #theme-img { transform: rotate(20deg); }
+}
+
+.theme-mode button:active #theme-img {
+  transform: rotate(180deg) scale(.85);
+}
+
+/* ═══════════════════════════════════════════
+   4. SOL MENYU (mövcud visibility keçidi qorunur)
+   ═══════════════════════════════════════════ */
+#menu-bar {
+  transition: transform .45s var(--ease-out), visibility 0s linear .45s, box-shadow .45s ease;
+}
+
+#menu-bar.menu-open {
+  transition: transform .45s var(--ease-out), visibility 0s linear 0s, box-shadow .45s ease;
+  box-shadow: 10px 0 40px rgba(20,18,16,.18);
+}
+
+body.dark-theme #menu-bar.menu-open {
+  box-shadow: 10px 0 40px rgba(0,0,0,.55);
+}
+
+#menu-bar a:not(#name-text) {
+  position: relative;
+}
+
+#menu-bar a:not(#name-text)::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--gold);
+  transform: scaleY(0);
+  transition: transform .25s var(--ease-out);
+}
+
+#menu-bar a:not(#name-text):hover::before,
+#menu-bar a:not(#name-text)[aria-current="page"]::before {
+  transform: scaleY(1);
+}
+
+/* Cari səhifə (HTML-də aria-current="page" əlavə edildikdə) */
+#menu-bar a[aria-current="page"] {
+  opacity: 1 !important;
+  color: var(--gold) !important;
+  font-weight: 600;
+}
+
+/* Alt menyu açılanda linklər ardıcıl düşür */
+#abituriyent-menu.open > a,
+#telebe-menu.open > a,
+#kodlama-menu.open > a {
+  animation: fx-drop .4s var(--ease-out) backwards;
+}
+#abituriyent-menu.open > a:nth-child(2), #telebe-menu.open > a:nth-child(2), #kodlama-menu.open > a:nth-child(2) { animation-delay: .04s; }
+#abituriyent-menu.open > a:nth-child(3), #telebe-menu.open > a:nth-child(3), #kodlama-menu.open > a:nth-child(3) { animation-delay: .08s; }
+#abituriyent-menu.open > a:nth-child(4), #telebe-menu.open > a:nth-child(4), #kodlama-menu.open > a:nth-child(4) { animation-delay: .12s; }
+#abituriyent-menu.open > a:nth-child(5), #telebe-menu.open > a:nth-child(5), #kodlama-menu.open > a:nth-child(5) { animation-delay: .16s; }
+#abituriyent-menu.open > a:nth-child(6), #telebe-menu.open > a:nth-child(6) { animation-delay: .20s; }
+#abituriyent-menu.open > a:nth-child(7) { animation-delay: .24s; }
+
+/* ═══════════════════════════════════════════
+   5. DÜYMƏLƏR — basanda cavab verir
+   ═══════════════════════════════════════════ */
+button:not(:disabled) {
+  transition: background-color .3s ease, border-color .3s ease, color .3s ease,
+              transform .18s var(--ease-out), box-shadow .25s ease, opacity .25s ease;
+}
+
+/* Bu düymələrin öz "all .2s" keçidi var, ona görə yalnız basma effekti əlavə olunur */
+.btn-run:not(:disabled),
+.btn-submit:not(:disabled),
+.diff-btn {
+  transition: all .2s var(--ease-out);
+}
+
+button:not(:disabled):active,
+.diff-btn:active {
+  transform: scale(.97);
+}
+
+@media (hover: hover) {
+  .buy-premium-btn:hover,
+  .btn-plan:hover,
+  .break-continue-btn:hover,
+  #okBtn:hover,
+  #confirmBtn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(184,154,90,.35);
+  }
+}
+
+.break-continue-btn {
+  transition: background-color .25s ease, transform .2s var(--ease-out), box-shadow .25s ease;
+}
+
+.back-link,
+.back-link-top {
+  transition: background .2s ease, color .2s ease, transform .2s var(--ease-out);
+}
+
+.back-link:active,
+.back-link-top:active {
+  transform: scale(.96);
+}
+
+/* ═══════════════════════════════════════════
+   6. MƏSƏLƏ SİYAHISI
+   ═══════════════════════════════════════════ */
+.stat-card {
+  transition: background .4s, border-color .25s ease, transform .3s var(--ease-out), box-shadow .3s ease;
+}
+
+@media (hover: hover) {
+  .stat-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--gold);
+    box-shadow: var(--shadow-soft);
+  }
+}
+
+.search-wrap input {
+  transition: border-color .2s, background .4s, box-shadow .3s var(--ease-out);
+}
+
+/* Cədvəl sətirləri: filtr dəyişəndə ilk sətirlər ardıcıl gəlir */
+.problems-table tbody tr:nth-child(-n+12) {
+  animation: fx-row .4s var(--ease-out) backwards;
+}
+.problems-table tbody tr:nth-child(2)  { animation-delay: .03s; }
+.problems-table tbody tr:nth-child(3)  { animation-delay: .06s; }
+.problems-table tbody tr:nth-child(4)  { animation-delay: .09s; }
+.problems-table tbody tr:nth-child(5)  { animation-delay: .12s; }
+.problems-table tbody tr:nth-child(6)  { animation-delay: .15s; }
+.problems-table tbody tr:nth-child(7)  { animation-delay: .18s; }
+.problems-table tbody tr:nth-child(8)  { animation-delay: .21s; }
+.problems-table tbody tr:nth-child(9)  { animation-delay: .24s; }
+.problems-table tbody tr:nth-child(10) { animation-delay: .27s; }
+.problems-table tbody tr:nth-child(11) { animation-delay: .30s; }
+.problems-table tbody tr:nth-child(12) { animation-delay: .33s; }
+
+.problems-table tbody td:first-child {
+  transition: box-shadow .25s var(--ease-out);
+}
+
+.problems-table tbody tr:hover td:first-child {
+  box-shadow: inset 3px 0 0 var(--gold);
+}
+
+/* Həll olunmuş işarəsi yaylanaraq gəlir */
+.status-ic.solved {
+  animation: fx-check .45s var(--ease-spring) .15s backwards;
+}
+
+/* ═══════════════════════════════════════════
+   7. İŞ SAHƏSİ (məsələ + redaktor + konsol)
+   ═══════════════════════════════════════════ */
+.panel-tab {
+  transition: color .2s, border-color .25s ease, background-color .25s ease;
+}
+
+.panel-tab.active {
+  border-bottom-color: var(--gold);
+}
+
+/* Tab dəyişəndə məzmun yumşaq gəlir */
+.panel-content {
+  animation: fx-tab .3s var(--ease-out);
+}
+
+.step-lang-dropdown.open {
+  animation: fx-drop .2s var(--ease-out);
+}
+
+/* Test nəticələri: yoxlama bitəndə ardıcıl gəlir, keçən/kəsilən fərqlənir */
+.test-result-item {
+  animation: fx-rise .35s var(--ease-out) backwards;
+}
+.test-result-item:nth-child(2) { animation-delay: .05s; }
+.test-result-item:nth-child(3) { animation-delay: .10s; }
+.test-result-item:nth-child(4) { animation-delay: .15s; }
+.test-result-item:nth-child(5) { animation-delay: .20s; }
+.test-result-item:nth-child(6) { animation-delay: .25s; }
+.test-result-item.pass { animation-name: fx-pass-in; }
+.test-result-item.fail { animation-name: fx-fail-in; }
+
+/* Konsol: hər yeni sətir terminaldakı kimi daxil olur */
+.c-line {
+  animation: fx-term .18s ease-out;
+}
+
+/* ═══════════════════════════════════════════
+   8. PƏNCƏRƏLƏR VƏ İSTİRAHƏT EKRANI
+   ═══════════════════════════════════════════ */
+.message-overlay,
+.action-overlay,
+.premium-overlay {
+  animation: fx-fade .25s ease;
+}
+
+.message-bar {
+  transform: none;
+  animation: fx-pop .38s var(--ease-spring);
+}
+
+.action-modal {
+  animation: fx-pop .38s var(--ease-spring);
+}
+
+.break-overlay {
+  animation: fx-fade .5s ease;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.break-content {
+  animation: fx-pop .5s var(--ease-spring) .1s backwards;
+}
+
+/* İstirahət şəkli yavaş-yavaş "nəfəs alır" */
+.break-img {
+  animation: fx-float 4s ease-in-out infinite;
+}
+
+/* ═══════════════════════════════════════════
+   9. Hərəkəti azaltmaq istəyən istifadəçilər üçün
+   ═══════════════════════════════════════════ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
 }

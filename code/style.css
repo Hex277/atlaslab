@@ -1,7 +1,7 @@
 :root {
   /* Əsas rənglər */
   --main-color:#B89A5A; 
-  --gold: #B89A5A;
+  --gold:#B89A5A;
   --progress-color:  #B89A5A;
   
   /* ATLASLAB dəyişənlərinin tətbiqi */
@@ -284,7 +284,10 @@ button {
     transform: translateY(-20px);
     animation: slideDown 0.3s forwards ease-out;
 }
-
+.message-bar a {
+    color: var(--main-color);
+    font-weight: bold;
+}
 @keyframes slideDown {
     to { transform: translateY(0); }
 }
@@ -500,6 +503,7 @@ button {
     padding: 15px;
     display: flex;
     align-items: center;
+    text-align: center;
     gap: 10px;
 }
 #last-label {
@@ -509,6 +513,7 @@ button {
     display: flex;
     justify-content: space-between;
     width: 100%;
+    text-align: center;
 }
 
 .stats-chart-container {
@@ -719,7 +724,7 @@ button {
    PROFILE STYLES
 ============================== */
 .profile-container, .giris-container {
-    width: 100%;
+    width: 100%;    
     height: 100%;
     max-width: 600px;
     background-color: var(--surface);
@@ -811,6 +816,21 @@ button {
 .lb-user { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .lb-avatar { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
 .lb-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.rgb-name {
+  font-weight: bold; /* Qalın olması üçün */
+  background: linear-gradient(90deg, #ff0000, #ff7f00, #ffff00, #00ff00, #0000ff, #4b0082, #8b00ff, #ff0000);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: rgbAnimation 3s linear infinite;
+  display: inline-block; /* Bəzi brauzerlərdə düzgün işləməsi üçün vacibdir */
+}
+
+@keyframes rgbAnimation {
+  to {
+    background-position: 200% center;
+  }
+}
 .lb-user .lb-premium-text-bg { flex-shrink: 0; }
 
 /* Profil səhifəsi avatar */
@@ -821,6 +841,7 @@ button {
 .avatar-btn { background: transparent; border: 1px solid #B89A5A; color: #B89A5A; border-radius: 8px; padding: 8px 16px; cursor: pointer; font-size: 13px; }
 .avatar-btn:disabled { opacity: .5; cursor: default; }
 
+/* İstəyə bağlı: premium olanda şəkil dəyişmir, yalnız çərçivə əlavə olunur */
 .profile-buttons {
     display: flex;
     justify-content: space-between;
@@ -1113,13 +1134,14 @@ button {
 
 /* --- Logo linki --- */
 #name-text {
-  display: none;
+  display: block;
   margin-bottom: 8px;
 }
+
+/* --- Kateqoriya başlıqları (Abituriyent, Tələbə) --- */
 #kodlama-header {
   margin-top: 28px;
 }
-/* --- Kateqoriya başlıqları (Abituriyent, Tələbə) --- */
 #abituriyent-header, #telebe-header {
   margin-top: 8px;
 }
@@ -1225,6 +1247,16 @@ button {
   background-color: var(--menu-item-hover);
   opacity: 1;
   padding-left: 15px;
+}
+
+/* --- Hover rəngləri: light / dark tema --- */
+body:not(.dark-theme) {
+  --menu-item-hover: rgba(0, 0, 0, 0.06);
+}
+
+body.dark-theme {
+  --menu-item-hover: rgba(255, 255, 255, 0.07);
+  --menu-item-hover: rgba(255, 255, 255, 0.07);
 }
 /* ==============================
    PREMIUM PLANS GRID STYLES
@@ -1422,21 +1454,7 @@ body.dark-theme #report img {
      justify-content: space-between;
     align-items: center;
 }
-.movcud-fenn-bg {
-    width: 95%;
-    display: flex;
-    justify-self: left;
-}
-.contact-section a {
-    color: #B89A5A;
-    text-decoration: none;
-    transition: color 0.3s ease;
-}
 
-.contact-section a:hover {
-    color: #99772f;
-    text-decoration: underline;
-}
 .site-footer {
     bottom: 0;
     left: 0;
@@ -1465,362 +1483,35 @@ body.dark-theme #report img {
   text-decoration: underline;
   color: #99772f;
 }
-/* ==============================
-   SUBJECT GRID STYLES
-============================== */
-#ahref {
-    text-decoration: none;
-    color: var(--text-color); ;
-}
-.subjects-bg {
-    width: 95%;
-    max-width: 1100px;
-    margin: 0 auto;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 20px;
-    text-align: left;
-}
-/* Subject Grid */
-.subjects-grid {
-    width: 95%;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: 20px;
-    align-items: stretch;
-    padding-bottom: 20px;
-}
 
-/* Subject Card */
-.subject-card {
-    background-color: var(--surface);;
-    border-radius: 15px;
-    border: 1px solid #B89A5A;
-    padding: 20px;
-    position: relative;
+.pagination {
     display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    min-height: 200px;
-    max-width: 390px;
-    box-sizing: border-box;
-    cursor: pointer;
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
-}
-
-.subject-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 8px 20px rgba(0,0,0,0.15);
-    background-color: rgba(234, 207, 30, 0.077);
-}
-/* YENİ: Fənn kartı daxilindəki fakültə adı üçün dizayn */
-.card-faculty {
-    font-size: 13px;
-    color: #B89A5A; 
-    margin-bottom: 8px;
-    font-weight: 500;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    line-height: 1.3;
-}
-/* Animasiya üçün əlavə */
-@keyframes fadeInUp {
-    from {
-        opacity: 0;
-        transform: translateY(20px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-.animate-card {
-    opacity: 0; /* Başlanğıcda gizli */
-    animation: fadeInUp 0.5s ease forwards;
-}
-/* Card Icon */
-.card-icon {
-    width: 44px; height: 44px;
-    border-radius: 12px;
-    background-color: rgba(234, 207, 30, 0.077);
-    display: grid;
-    place-items: center;
-    font-size: 20px;
-    margin-bottom: 16px;
-}
-
-/* Card Title */
-.card-title {
-    font-size: 16px;
-    font-weight: 700;
-    margin-bottom: 6px;
-}
-
-/* Card Meta */
-.card-meta {
-    font-size: 13px;
-    color: var(--text-color);
-}
-/* Arrow */
-.card-arrow {
-    position: absolute;
-    bottom: 20px;
-    right: 20px;
-    font-size: 18px;
-    color: #B89A5A;
-    transition: transform 0.3s ease;
-}
-
-.subject-card:hover .card-arrow {
-    transform: translateX(4px);
-}
-/* ==========================================
-   YENİ: Filter Dropdown Dizaynı 
-   ========================================== */
-/* ==========================================
-   FLEXBOX İLƏ YENİLƏNMİŞ FİLTER SAHƏSİ
-   ========================================== */
-.filter-bg {
-    width: 70%;
-    max-width: 1100px;
-    display: flex;
-    flex-wrap: wrap; /* Ekran çatmayanda elementləri alt-alta düşməyə məcbur edir */
-    gap: 15px;
+    flex-wrap: wrap;
     justify-content: center;
+    align-items: center;
+    gap: 6px;
+    margin: 30px 0 40px;
 }
-
-/* Hər bir select qutusu bərabər yer tutsun */
-.filter-group {
-    /* Kompüterdə yan-yana olanda hər ikisi bərabər (50%-50%) uzansın, 
-       minimum eni isidə 280px olsun ki, çox sıxılmasınlar */
-    flex: 1 1 280px; 
-    display: flex;
-    width: 100%;
-}
-
-/* Dropdown elementlərinin özü */
-.filter-group select {
-    padding: 12px 16px;
-    border-radius: 25px;
-    border: 1px solid #B89A5A;
-    background-color: var(--surface);
+.page-btn {
+    min-width: 40px;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
     color: var(--text-color);
+    border-radius: 8px;
+    cursor: pointer;
     font-size: 15px;
-    width: 100%; 
-    box-sizing: border-box;
-    cursor: pointer;
-    outline: none;
-    transition: all 0.3s ease;
-}
-
-.filter-group select:disabled {
-    background-color: var(--surface2);
-    border-color: #ccc;
-    cursor: not-allowed;
-    opacity: 0.7;
-}
-/* ==========================================
-   YENİ: Kartın üzərindəki İNFO (i) düyməsi 
-   ========================================== */
-.info-btn {
-    position: absolute;
-    top: 15px;
-    right: 15px;
-    width: 28px;
-    height: 28px;
-    background-color: rgba(234, 207, 30, 0.077);
-    color: #B89A5A;
-    border-radius: 50%;
+    transition: border-color 0.2s, color 0.2s, background 0.2s;
     display: flex;
     align-items: center;
-    justify-content: center;
-    font-weight: bold;
-    font-size: 14px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    z-index: 2; /* Klikin işləməsi üçün */
-}
-
-.info-btn:hover {
-    background-color: #B89A5A;
-    color: white;
-    transform: scale(1.1);
-}
-.pdf-download-btn {
-    position: absolute;
-    top: 15px;
-    right: 48px; /* 15px (kənar) + 28px (i butonu) + 5px (ara boşluğu) */
-    width: 28px;
-    height: 28px;
-    background-color: rgba(234, 207, 30, 0.077);
-    border: none; /* Butonun standart çərçivəsini silmək üçün */
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    z-index: 2;
-    padding: 0; /* İç boşluğu sıfırlayırıq ki, şəkil mərkəzləşsin */
-}
-
-/* PDF Butonunun içindəki şəkil (ikon) üçün */
-.pdf-download-btn img {
-    width: 14px; /* i hərfinin font-size ölçüsü ilə eyni */
-    height: 14px;
-    object-fit: contain;
-}
-
-/* PDF Butonuna hover effekti */
-.pdf-download-btn:hover {
-    background-color: #B89A5A;
-    transform: scale(1.1);
-}
-
-/* Hover zamanı şəklin ağ rəngə boyanması üçün (bunu ikonun növünə görə tənzimləyə bilərsiniz) */
-.pdf-download-btn:hover img {
-    filter: brightness(0) invert(1);
-}
-/* ==========================================
-   YENİ: İnfo Modalı Dizaynı
-   ========================================== */
-.info-modal-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background-color: rgba(0, 0, 0, 0.5);
-    backdrop-filter: blur(4px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 9999;
-    animation: fadeInModal 0.3s ease;
-}
-
-.info-modal-content {
-    background-color: var(--surface, #fff);
-    border-radius: 12px;
-    width: 90%;
-    max-width: 400px;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
-    overflow: hidden;
-}
-
-.info-modal-header {
-    background-color: #B89A5A;
-    color: white;
-    padding: 15px 20px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.info-modal-header h3 {
-    margin: 0;
-    font-size: 18px;
-}
-
-.close-modal {
-    font-size: 24px;
-    cursor: pointer;
-    line-height: 1;
-}
-
-.close-modal:hover {
-    color: #e0e0e0;
-}
-
-.info-modal-body {
-    padding: 25px 20px;
-    color: var(--text-color, #333);
-    font-size: 16px;
-    line-height: 1.5;
     text-align: center;
 }
-
-@keyframes fadeInModal {
-    from { opacity: 0; transform: scale(0.95); }
-    to { opacity: 1; transform: scale(1); }
-}
-/* QUIZ.HTML --------------------- */
-
-.sual-bg {
-    height: 100vh;
-    width: 95%;
-    min-width: 300px;
-    max-width: 600px;
-    background-color: var(--surface);;
-}
-.exit-bg {
-    padding-top: 20px;
-    padding-left: 20px;
-}
-#left-arrow {
-    text-decoration: none;
-    font-size: 25px;
-    color: var(--text-color);
-}
-.top-part {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    background-color: var(--surface);
-}
-.fenn-id {
-    width: 90%;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-.progress-bar {
-    width: 90%;
-    background: var(--surface2);
-    border-radius: 5px;
-    margin: 10px 0;
-    height: 10px;
-    overflow: hidden;
-    margin: 0;
-    padding: 0;
-}
-#progress-fill {
-    transition: width 0.4s cubic-bezier(.4,0,.2,1);
-    background: var(--progress-color);
-}
-.sual-sayi {
-    height: auto;
-    width: auto;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-}
-/* Timer Dizaynı */
-#timer-box {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    background-color: var(--surface2);
-    color: #B89A5A;
-    padding: 5px 12px;
-    border-radius: 20px;
-    font-weight: bold;
-    font-size: 14px;
-    margin-right: 10px; /* Sual sayı ilə ara məsafəsi */
-}
-
-#timer-icon {
-    font-size: 16px;
-}
-
-.fenn-id h1 {
-    width: 70%;
-    font-size: 24px;
-}
+.page-btn:hover:not(:disabled) { border-color: #B89A5A; color: #ffc956; }
+.page-btn.active { background: #B89A5A; border-color: #B89A5A; color: #fff; }
+.page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.page-dots { padding: 0 4px; opacity: 0.6; }
+#subjects-bg { scroll-margin-top: 140px; }
 #question-counter {
     padding: 20px;
     font-size: 13px;
@@ -2266,6 +1957,9 @@ button:disabled {
     .logo {
         display: none;
     }
+    .add-pdf-btn {
+        font-size: 30px;
+    }
     #premium-href {
         display: none;
     }
@@ -2350,12 +2044,345 @@ button:disabled {
         width: 100%;
     }
     .leaderboard-table {
-        font-size: 14px;
-    }
-    .leaderboard-container {
-        padding: 15px;
+        font-size: 14px; /* Mobildə cədvəl sığsın deyə yazıları kiçildiririk */
     }
     #open-ai-btn {
         display: none;
     }
+    .leaderboard-container {
+        padding: 15px;
+    }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   MOTION & POLISH LAYER  (Tələbə bölməsi)
+   Yalnız animasiya və incə gözəlləşdirmələr. Rənglər, layout və
+   funksiyalar dəyişmir. Bu blok faylın ən sonundadır; silsəniz
+   sayt əvvəlki görünüşünə qayıdır.
+   ═══════════════════════════════════════════════════════════════ */
+
+:root {
+  --ease-out:    cubic-bezier(.22, 1, .36, 1);
+  --ease-spring: cubic-bezier(.34, 1.4, .64, 1);
+  --shadow-soft: 0 1px 2px rgba(20,18,16,.05), 0 6px 20px rgba(20,18,16,.06);
+  --shadow-lift: 0 2px 4px rgba(20,18,16,.06), 0 14px 32px rgba(20,18,16,.12);
+  --gold-ring:   0 0 0 3px rgba(184,154,90,.22);
+}
+
+body.dark-theme {
+  --shadow-soft: 0 1px 2px rgba(0,0,0,.35), 0 6px 20px rgba(0,0,0,.28);
+  --shadow-lift: 0 2px 4px rgba(0,0,0,.40), 0 14px 32px rgba(0,0,0,.45);
+}
+
+/* Dairəvi nəticənin dolması üçün (dəstəkləməyən brauzerlərdə dərhal göstərilir) */
+@property --degrees {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+
+/* ─── Keyframes ─── */
+@keyframes fx-rise    { from { opacity: 0; transform: translateY(14px); }           to { opacity: 1; transform: none; } }
+@keyframes fx-fade    { from { opacity: 0; }                                         to { opacity: 1; } }
+@keyframes fx-pop     { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes fx-drop    { from { opacity: 0; transform: translateY(-6px); }            to { opacity: 1; transform: none; } }
+@keyframes fx-glow    { 0%, 100% { opacity: .45; transform: scale(.92); }            50% { opacity: 1; transform: scale(1.08); } }
+@keyframes fx-beat    { 0%, 100% { transform: scale(1); }                            50% { transform: scale(1.07); } }
+@keyframes fx-shake   { 0%, 100% { transform: none; } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+@keyframes fx-correct { 0% { transform: scale(1); } 40% { transform: scale(1.015); box-shadow: 0 0 0 4px rgba(46,204,113,.25); } 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(46,204,113,0); } }
+@keyframes fx-fill    { from { --degrees: 0deg; } }
+
+/* Mövcud fadeInUp iki dəfə təyin olunub və sonuncusu (translate(-50, 10px)) etibarsızdır,
+   ona görə kartlar sürüşmürdü. Aşağıdakı ikisi bunu düzəldir.
+   Son kadrda transform yazılmır ki, hover qalxması işləməyə davam etsin. */
+@keyframes fx-card-in  { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; } }
+@keyframes fx-menu-up  { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+/* ─── Seçim rəngi, fokus, scrollbar ─── */
+::selection {
+  background: rgba(184,154,90,.28);
+}
+
+:where(a, button, select, input, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  box-shadow: var(--gold-ring);
+}
+
+input,
+select,
+textarea {
+  transition: border-color .25s ease, box-shadow .3s var(--ease-out), background-color .25s ease;
+}
+
+#menu-bar,
+.leaderboard-container,
+.info-modal-body,
+.ixtisaslar-content {
+  scrollbar-width: thin;
+  scrollbar-color: var(--gold) transparent;
+}
+
+/* ═══════════════════════════════════════════
+   1. PRELOADER
+   ═══════════════════════════════════════════ */
+.logo-wrapper::before {
+  content: "";
+  position: absolute;
+  inset: -26px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(200,169,110,.32), transparent 68%);
+  animation: fx-glow 1.5s ease-in-out infinite;
+  z-index: 0;
+}
+
+.al-border { animation: spinLogo 1s var(--ease-out) forwards; }
+.al-center { animation: fx-beat 1s ease-in-out; }
+
+#preloader {
+  transition: opacity .6s ease, visibility .6s ease;
+}
+
+.logo-wrapper {
+  transition: transform .6s var(--ease-out), opacity .5s ease;
+}
+
+#preloader.hidden .logo-wrapper {
+  transform: scale(1.18);
+  opacity: 0;
+}
+
+/* ═══════════════════════════════════════════
+   2. SƏHİFƏ AÇILIŞI — preloader gedəndə bir dəfə, ardıcıl
+   ═══════════════════════════════════════════ */
+#preloader.hidden ~ * :is(.header-bg, .infotext-bg, .profile-container, .giris-container) {
+  animation: fx-rise .7s var(--ease-out) backwards;
+}
+
+/* Statistika səhifəsi */
+#preloader.hidden ~ * .stats-dashboard         { animation: fx-rise .7s var(--ease-out) .06s backwards; }
+#preloader.hidden ~ * .stats-chart-container   { animation: fx-rise .7s var(--ease-out) .14s backwards; }
+#preloader.hidden ~ * .leaderboard-container   { animation: fx-rise .7s var(--ease-out) .22s backwards; }
+
+/* Quiz səhifəsi: böyük konteyner yalnız solğun görünür */
+#preloader.hidden ~ * .sual-bg {
+  animation: fx-fade .5s ease backwards;
+}
+
+/* Premium planlar */
+#preloader.hidden ~ * .plan-card {
+  animation: fx-rise .6s var(--ease-out) .10s backwards;
+}
+#preloader.hidden ~ * .plan-card:nth-child(2) { animation-delay: .18s; }
+#preloader.hidden ~ * .plan-card:nth-child(3) { animation-delay: .26s; }
+#preloader.hidden ~ * .plan-card:nth-child(4) { animation-delay: .34s; }
+
+/* ═══════════════════════════════════════════
+   3. TOP BAR, PREMIUM, LİMİT, TEMA
+   ═══════════════════════════════════════════ */
+.top-bar {
+  transition: background .4s var(--ease), border-color .4s var(--ease),
+              backdrop-filter .4s, box-shadow .4s ease;
+}
+
+.top-bar.scrolled {
+  box-shadow: 0 6px 24px rgba(20,18,16,.08);
+}
+
+body.dark-theme .top-bar.scrolled {
+  box-shadow: 0 6px 24px rgba(0,0,0,.45);
+}
+
+.logo img,
+#atlaslab-logo {
+  transition: transform .35s var(--ease-out);
+}
+
+.premium {
+  transition: box-shadow .3s ease, transform .3s var(--ease-out);
+}
+
+/* Limit bitəndə bir dəfə titrəyir */
+.limit-empty {
+  animation: fx-shake .5s ease;
+}
+
+#theme-img {
+  transition: transform .5s var(--ease-spring);
+}
+
+@media (hover: hover) {
+  .logo img:hover,
+  #atlaslab-logo:hover { transform: scale(1.04); }
+
+  .premium:hover { transform: translateX(-50%) translateY(-1px); }
+  .theme-mode button:hover #theme-img { transform: rotate(20deg); }
+}
+
+.theme-mode button:active #theme-img {
+  transform: rotate(180deg) scale(.85);
+}
+
+/* ═══════════════════════════════════════════
+   4. SOL MENYU (mövcud visibility keçidi qorunur)
+   ═══════════════════════════════════════════ */
+#menu-bar {
+  transition: transform .45s var(--ease-out), visibility 0s linear .45s, box-shadow .45s ease;
+}
+
+#menu-bar.menu-open {
+  transition: transform .45s var(--ease-out), visibility 0s linear 0s, box-shadow .45s ease;
+  box-shadow: 10px 0 40px rgba(20,18,16,.18);
+}
+
+body.dark-theme #menu-bar.menu-open {
+  box-shadow: 10px 0 40px rgba(0,0,0,.55);
+}
+
+#menu-bar a:not(#name-text) {
+  position: relative;
+}
+
+#menu-bar a:not(#name-text)::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--gold);
+  transform: scaleY(0);
+  transition: transform .25s var(--ease-out);
+}
+
+#menu-bar a:not(#name-text):hover::before,
+#menu-bar a:not(#name-text)[aria-current="page"]::before {
+  transform: scaleY(1);
+}
+
+/* Cari səhifə (HTML-də aria-current="page" əlavə edildikdə) */
+#menu-bar a[aria-current="page"] {
+  opacity: 1 !important;
+  color: var(--gold) !important;
+  font-weight: 600;
+}
+
+/* Alt menyu açılanda linklər ardıcıl düşür */
+#abituriyent-menu.open > a,
+#telebe-menu.open > a,
+#kodlama-menu.open > a {
+  animation: fx-drop .4s var(--ease-out) backwards;
+}
+#abituriyent-menu.open > a:nth-child(2), #telebe-menu.open > a:nth-child(2), #kodlama-menu.open > a:nth-child(2) { animation-delay: .04s; }
+#abituriyent-menu.open > a:nth-child(3), #telebe-menu.open > a:nth-child(3), #kodlama-menu.open > a:nth-child(3) { animation-delay: .08s; }
+#abituriyent-menu.open > a:nth-child(4), #telebe-menu.open > a:nth-child(4), #kodlama-menu.open > a:nth-child(4) { animation-delay: .12s; }
+#abituriyent-menu.open > a:nth-child(5), #telebe-menu.open > a:nth-child(5), #kodlama-menu.open > a:nth-child(5) { animation-delay: .16s; }
+#abituriyent-menu.open > a:nth-child(6), #telebe-menu.open > a:nth-child(6) { animation-delay: .20s; }
+#abituriyent-menu.open > a:nth-child(7) { animation-delay: .24s; }
+
+/* ═══════════════════════════════════════════
+   5. DÜYMƏLƏR — basanda cavab verir
+   ═══════════════════════════════════════════ */
+button:not(:disabled),
+.btn-blue {
+  transition: background-color .3s ease, border-color .3s ease, color .3s ease,
+              transform .18s var(--ease-out), box-shadow .25s ease, opacity .25s ease;
+}
+
+button:not(:disabled):active,
+.btn-blue:active {
+  transform: scale(.97);
+}
+
+@media (hover: hover) {
+  .btn-save:hover,
+  .btn-blue:hover,
+  .buy-premium-btn:hover,
+  .btn-plan:hover,
+  #okBtn:hover,
+  #confirmBtn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(184,154,90,.35);
+  }
+}
+/* ═══════════════════════════════════════════
+   9. STATİSTİKA — reytinq cədvəli
+   ═══════════════════════════════════════════ */
+.leaderboard-table tbody tr {
+  transition: background-color .2s ease;
+}
+
+.leaderboard-table tbody td:first-child {
+  transition: box-shadow .25s var(--ease-out);
+}
+
+.leaderboard-table tbody tr:hover td:first-child {
+  box-shadow: inset 3px 0 0 var(--gold);
+}
+
+/* Siyahı dəyişəndə (filtr seçimi) ilk sətirlər solğun gəlir */
+.leaderboard-table tbody tr:nth-child(-n+10) {
+  animation: fx-fade .4s ease backwards;
+}
+.leaderboard-table tbody tr:nth-child(2)  { animation-delay: .03s; }
+.leaderboard-table tbody tr:nth-child(3)  { animation-delay: .06s; }
+.leaderboard-table tbody tr:nth-child(4)  { animation-delay: .09s; }
+.leaderboard-table tbody tr:nth-child(5)  { animation-delay: .12s; }
+.leaderboard-table tbody tr:nth-child(6)  { animation-delay: .15s; }
+.leaderboard-table tbody tr:nth-child(7)  { animation-delay: .18s; }
+.leaderboard-table tbody tr:nth-child(8)  { animation-delay: .21s; }
+.leaderboard-table tbody tr:nth-child(9)  { animation-delay: .24s; }
+.leaderboard-table tbody tr:nth-child(10) { animation-delay: .27s; }
+
+.premium-overlay {
+  animation: fx-fade .4s ease;
+}
+
+/* ═══════════════════════════════════════════
+   10. PƏNCƏRƏLƏR — açılış hərəkəti
+   ═══════════════════════════════════════════ */
+.message-overlay,
+.action-overlay,
+.info-modal-overlay {
+  animation: fx-fade .25s ease;
+}
+
+.message-bar {
+  transform: none;
+  animation: fx-pop .38s var(--ease-spring);
+}
+
+.action-modal,
+.info-modal-content {
+  animation: fx-pop .38s var(--ease-spring);
+}
+
+.close-modal {
+  display: inline-block;
+  transition: transform .3s var(--ease-out), color .2s ease;
+}
+
+@media (hover: hover) {
+  .close-modal:hover { transform: rotate(90deg); }
+}
+
+/* ═══════════════════════════════════════════
+   11. Hərəkəti azaltmaq istəyən istifadəçilər üçün
+   ═══════════════════════════════════════════ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
 }

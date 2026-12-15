@@ -24,7 +24,6 @@ document.addEventListener("DOMContentLoaded", function () {
     // 2. QLOBAL PREMİUM YOXLANIŞI (Gecikməsiz & Ağıllı Yenilənmə)
     // ==========================================
 
-    // UI-ı dəyişən və ya geri qaytaran (Sıfırlayan) funksiya
     function setPremiumUI(isActive) {
         const premiumHref = document.getElementById('premium-href');
         if (isActive) {
@@ -35,8 +34,6 @@ document.addEventListener("DOMContentLoaded", function () {
             if (premiumHref) premiumHref.style.display = '';
         }
     }
-
-
     const DEFAULT_AVATAR = '../images/profile.webp';
 
     function setTopAvatar(url) {
@@ -208,6 +205,7 @@ function closeActionModal() {
         modalContent.innerHTML = "";
     }
 }
+
 // ---------------------- STATISTICS PAGE ----------------------
 if (window.location.pathname.endsWith("statistics.html")) {
 
@@ -216,32 +214,44 @@ if (window.location.pathname.endsWith("statistics.html")) {
 
     const getSupabase = () => window.globalSupabaseClient || window.supabaseClient;
 
-    async function loadUserDashboard(userId) {
-        const client = getSupabase();
-        if (!client) return;
+        async function loadUserDashboard(userId) {
+            const client = getSupabase();
+            if (!client) return;
 
-        const { data, error } = await client
-            .from('user_stats')
-            .select('*')
-            .eq('user_id', userId)
-            .maybeSingle();
+            const { data, error } = await client
+                .from('user_stats')
+                .select('*')
+                .eq('user_id', userId)
+                .maybeSingle();
 
-        if (error || !data) return;
+            if (error || !data) return;
 
-        document.getElementById('totalQuizzes').innerText = data.quizzes_completed || 0;
-        document.getElementById('totalCode').innerText = data.totalCode || 0; // sütun adını öz DB-nlə tutuşdur
-        document.getElementById('eloValue').innerText = data.elo_rating || 1000;
-        document.getElementById('userStreak').innerText = `${data.current_streak || 0} Gün`;
+            document.getElementById('totalQuizzes').innerText = data.quizzes_completed || 0;
+            document.getElementById('totalCode').innerText = data.totalCode || 0; // sütun adını öz DB-nlə tutuşdur
+            document.getElementById('eloValue').innerText = data.elo_rating || 1000;
+            document.getElementById('userStreak').innerText = `${data.current_streak || 0} Gün`;
 
-        const total = data.total_answered_questions || 0;
-        const correct = data.total_correct_answers || 0;
-        const percent = total > 0 ? Math.round((correct / total) * 100) : 0;
-        document.getElementById('accuracyRate').innerText = `${percent}%`;
+            const total = data.total_answered_questions || 0;
+            const correct = data.total_correct_answers || 0;
+            const percent = total > 0 ? Math.round((correct / total) * 100) : 0;
+            document.getElementById('accuracyRate').innerText = `${percent}%`;
 
-        const minutes = Math.floor((data.total_time_spent || 0) / 60);
-        const seconds = (data.total_time_spent || 0) % 60;
-        document.getElementById('avgTime').innerText = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
-    }
+            const totalSec = Number(data.total_time_spent) || 0;
+            let timeText;
+
+            if (totalSec >= 3600) {
+                // 1 saatdan çoxdursa: 1.5 saat, 2 saat, 12.3 saat
+                const hours = Math.round((totalSec / 3600) * 10) / 10;
+                timeText = `${hours} Saat`;
+            } else {
+                // 1 saatdan azdırsa: əvvəlki kimi dəq:san
+                const minutes = Math.floor(totalSec / 60);
+                const seconds = totalSec % 60;
+                timeText = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+            }
+
+            document.getElementById('avgTime').innerText = timeText;
+        }
 
     function chartLabelFor(type) {
         if (type === 'code') return 'Kodlama Sayı';
@@ -291,7 +301,8 @@ if (window.location.pathname.endsWith("statistics.html")) {
 
         renderChart(fixedLabels, countsData, chartLabelFor(type));
     }
-
+    const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g,
+        (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     async function loadLeaderboard(currentUserId) {
         const client = getSupabase();
         if (!client) return;
@@ -324,7 +335,6 @@ if (window.location.pathname.endsWith("statistics.html")) {
         const { data: avatarData } = await client
             .from('profile_avatars').select('user_id, avatar_url').in('user_id', userIds);
         const avatarMap = new Map((avatarData || []).map(a => [a.user_id, a.avatar_url]));
-
         const tbody = document.getElementById('leaderboardBody');
         if (!tbody) return;
         tbody.innerHTML = '';
@@ -335,20 +345,24 @@ if (window.location.pathname.endsWith("statistics.html")) {
                 : 0;
 
             const isMe = row.user_id === currentUserId;
-            let nameToShow = row.display_name || 'İstifadəçi #' + row.user_id.slice(0, 5);
+            let nameToShow = escapeHtml(row.display_name || 'İstifadəçi #' + row.user_id.slice(0, 5));
             if (isMe) nameToShow += ' (Siz)';
 
             const isPremium = activePremiumUserIds.has(row.user_id);
-            const premiumBadge = isPremium ? `<div class="lb-premium-text-bg" id="lb-premium-text"><p>Premium</p></div>` : '';
+            
+            // Əgər premiumdursa xüsusi 'rgb-name' sinfi veririk, deyilsə sadə mətn
+            const nameHTML = isPremium 
+                ? `<span class="rgb-name">${nameToShow}</span>` 
+                : nameToShow;
 
             tbody.innerHTML += `
                 <tr class="${isMe ? 'current-user' : ''}" style="${isMe ? 'background: rgba(234, 207, 30, 0.077);' : ''}">
                     <td>${index + 1}</td>
                     <td>
                         <div class="lb-user">
-                            <img class="lb-avatar" src="${avatarMap.get(row.user_id) || '../images/profile.webp'}"
+                            <img class="lb-avatar" src="${escapeHtml(avatarMap.get(row.user_id) || '../images/profile.webp')}""
                                 alt="" loading="lazy" onerror="this.onerror=null;this.src='../images/profile.webp'">
-                            <span class="lb-name">${nameToShow}</span>${premiumBadge}
+                            <span class="lb-name">${nameHTML}</span>
                         </div>
                     </td>
                     <td>${row.elo_rating || 1000}</td>
@@ -370,6 +384,15 @@ if (window.location.pathname.endsWith("statistics.html")) {
         const isDarkMode = document.body.classList.contains('dark-theme') || document.body.classList.contains('dark-mode');
         const labelColor = isDarkMode ? '#ffffff' : '#333333';
         const gridColor = isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)';
+
+        // Maksimum dəyərə baxıb avtomatik step (addım) təyin etmək üçün
+        const maxCount = Math.max(...counts, 0);
+        let calculatedStepSize = 1;
+        if (maxCount > 10) {
+            calculatedStepSize = 10; // 50-dən çoxdursa 10-luq artısın
+        } else if (maxCount > 5) {
+            calculatedStepSize = 5;  // 20-dən çoxdursa 5-lik artsın
+        }
 
         myChart = new Chart(ctx, {
             type: 'line',
@@ -395,7 +418,11 @@ if (window.location.pathname.endsWith("statistics.html")) {
                 scales: {
                     y: {
                         beginAtZero: true,
-                        ticks: { color: labelColor, stepSize: 1 },
+                        ticks: { 
+                            color: labelColor, 
+                            stepSize: calculatedStepSize, // Dinamik olaraq 5, 10 və ya 1 təyin olunur
+                            precision: 0 // Kəsr rəqəmlərin qarşısını alır (məs: 2.5 yox, tam rəqəm)
+                        },
                         grid: { color: gridColor }
                     },
                     x: {
@@ -518,6 +545,7 @@ if (window.location.pathname.endsWith("statistics.html")) {
 
     }, 100);
 }
+
 // ---------------------- PROFILE PAGE ----------------------
 if (window.location.pathname.includes("profile.html")) {
     const supabaseUrl = 'https://xoebhhdirsvjorjlrfzi.supabase.co';
@@ -565,7 +593,11 @@ if (window.location.pathname.includes("profile.html")) {
         const passwordInput = document.getElementById('password');
         const createdAtText = document.getElementById('createdat');
 
-        if (usernameInput) usernameInput.value = user.user_metadata?.full_name || "";
+        if (usernameInput) {
+            const { data: me } = await supabaseClient.from('user_stats')
+                .select('display_name').eq('user_id', user.id).maybeSingle();
+            usernameInput.value = me?.display_name || user.user_metadata?.full_name || "";
+        }
         if (emailInput) emailInput.value = user.email || "";
         if (passwordInput) passwordInput.value = "********"; // Şifrə gizli qalmalıdır
         if (createdAtText && user.created_at) {
@@ -586,6 +618,7 @@ if (window.location.pathname.includes("profile.html")) {
 
         // Yalnız email/şifrə istifadəçilərinə yükləmə düyməsi (hamıya açmaq üçün şərti sil)
         if (avatarActions) avatarActions.style.display = 'flex';
+
         function compressImage(file, size = 256, quality = 0.85) {
             return new Promise((resolve, reject) => {
                 const img = new Image();
@@ -809,16 +842,16 @@ if (window.location.pathname.includes("profile.html")) {
                 saveBtn.textContent = "Saxlanılır...";
                 saveBtn.disabled = true;
 
-                // Adı metadata kimi yeniləyirik
-                const { data, error } = await supabaseClient.auth.updateUser({
-                    data: { full_name: newName }
-                });
+                const { error } = await supabaseClient.rpc('change_display_name', { p_name: newName });
 
                 saveBtn.textContent = originalText;
                 saveBtn.disabled = false;
 
                 if (error) {
-                    await showMessage("Xəta: " + error.message);
+                    const m = error.message || '';
+                    if (m.includes('name_taken') || error.code === '23505') await showMessage("Bu istifadəçi adı artıq istifadədədir!");
+                    else if (m.includes('invalid_name')) await showMessage("Ad 3–20 simvol olmalıdır; yalnız hərf, rəqəm, boşluq, _ və - istifadə edin.");
+                    else await showMessage("Xəta: " + m);
                 } else {
                     await showMessage("Profil məlumatlarınız uğurla yadda saxlanıldı!", "showMessage", "Tamam");
                 }
@@ -880,7 +913,6 @@ if (window.location.pathname.includes("profile.html")) {
                 window.location.href = "login.html";
             });
         }
-
     });
 }
 // ---------------------- PREMIUM PAGE ----------------------
