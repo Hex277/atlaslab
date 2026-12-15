@@ -579,51 +579,48 @@ if (window.location.pathname.endsWith("fennler-menu.html")) {
         });
     }
     window.downloadPdf = async function(clickedBtn, subjectId) {
-        // 1. İstifadəçinin ID-sini tapırıq
-        const sessionStr = localStorage.getItem('sb-xoebhhdirsvjorjlrfzi-auth-token');
-        if (!sessionStr) {
+        const client = window.globalSupabaseClient || window.supabaseClient;
+        if (!client) {
+            showMessage("Sistem hələ hazır deyil, səhifəni yeniləyib yenidən cəhd edin.");
+            return;
+        }
+        const { data: { session } } = await client.auth.getSession();
+        if (!session) {
             showMessage("Zəhmət olmasa, əvvəlcə sistemə daxil olun.");
             return;
         }
-        
-        const userId = JSON.parse(sessionStr).user.id;
 
-        // 2. Premium olub-olmadığını yoxlayırıq
-        const cachedBitis = localStorage.getItem('premiumBitis_' + userId);
-        const isPremium = cachedBitis && new Date().getTime() < parseInt(cachedBitis);
-
-        // Əgər premium deyilsə, alert verib funksiyanı dərhal dayandırırıq
-        if (!isPremium) {
-            showMessage("🔒 Bu fənnin PDF materialını yükləmək üçün Premium hesab əldə etməlisiniz.");
-            return;
-        }
-
-        // 3. Əgər premiumdursa, yalnız kliklənən düymənin adını dəyişirik
         if (clickedBtn) {
             clickedBtn.innerText = "...";
-            clickedBtn.style.disabled = true; // Müvəqqəti kliklənməni bağlayırıq
+            clickedBtn.disabled = true;
         }
 
         try {
-            // Cloudflare Worker URL-in
-            const workerUrl = `https://pdf-security.hexgroupaz.workers.dev/?file=${subjectId}.pdf`;
-
-            const response = await fetch(workerUrl, {
+            const response = await fetch('https://xoebhhdirsvjorjlrfzi.supabase.co/functions/v1/download-pdf', {
+                method: 'POST',
                 headers: {
-                    'X-Premium-Token': 'sb-4utc' // Yeni təyin etdiyin token
-                }
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + session.access_token
+                },
+                body: JSON.stringify({ subject_id: subjectId })
             });
 
             if (!response.ok) {
-                throw new Error("Bu fənnin pdf faylı mövcud deyil.");
+                const errBody = await response.json().catch(() => ({}));
+                const messages = {
+                    premium_required: "🔒 Bu fənnin PDF materialını yükləmək üçün Premium hesab əldə etməlisiniz.",
+                    daily_limit: "Günlük limiti doldurdunuz (3/3). Sabah yenidən cəhd edin.",
+                    not_found: "Bu fənnin pdf faylı mövcud deyil.",
+                    unauthorized: "Sessiyanın vaxtı bitib, zəhmət olmasa yenidən daxil olun."
+                };
+                throw new Error(messages[errBody.error] || "PDF yüklənərkən xəta baş verdi.");
             }
 
-            // Faylı endirmə məntiqi
             const blob = await response.blob();
             const downloadUrl = window.URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = downloadUrl;
-            a.download = `${subjectId}.pdf`; 
+            a.download = `${subjectId}.pdf`;
             document.body.appendChild(a);
             a.click();
             a.remove();
@@ -633,9 +630,8 @@ if (window.location.pathname.endsWith("fennler-menu.html")) {
             console.error(error);
             showMessage(error.message);
         } finally {
-            // Düyməni yenidən köhnə halına qaytarırıq
             if (clickedBtn) {
-                clickedBtn.innerHTML = '<img src="../images/download.webp" alt="Download">'; 
+                clickedBtn.innerHTML = '<img src="../images/download.webp" alt="Download">';
                 clickedBtn.disabled = false;
             }
         }
