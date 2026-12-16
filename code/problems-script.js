@@ -155,6 +155,32 @@ function getCurrentUserId() {
   try { return JSON.parse(sessionStr).user.id; } catch (_) { return null; }
 }
 
+function setTopAvatar(url) {
+  const profileImg = document.querySelector('.profile-bg img');
+  if (!profileImg) return;
+  profileImg.onerror = () => { profileImg.onerror = null; profileImg.src = '../images/profile.webp'; };
+  profileImg.src = url || '../images/profile.webp';
+}
+
+async function resolveTopAvatar(uId) {
+  if (!uId || typeof db === 'undefined') return;
+  const cached = localStorage.getItem('avatar_' + uId);
+  if (cached) setTopAvatar(cached);
+  const { data } = await db.from('profile_avatars')
+    .select('avatar_url').eq('user_id', uId).maybeSingle();
+  let url = data?.avatar_url || null;
+  if (!url) {
+    const { data: synced } = await db.rpc('sync_oauth_avatar');
+    url = synced || null;
+  }
+  if (url) {
+    localStorage.setItem('avatar_' + uId, url);
+    setTopAvatar(url);
+  } else {
+    localStorage.removeItem('avatar_' + uId);
+  }
+}
+
 async function refreshEnergyBadge(uId) {
   const display = document.getElementById('limit-text');
   const energyIcon = document.getElementById('energy-icon');
@@ -165,6 +191,8 @@ async function refreshEnergyBadge(uId) {
     return; 
   }
 
+  resolveTopAvatar(uId);
+
   const cachedBitis = localStorage.getItem('premiumBitis_' + uId);
   const isPremium = cachedBitis && new Date().getTime() < parseInt(cachedBitis);
   const profileImg = document.querySelector('.profile-bg img');
@@ -172,7 +200,7 @@ async function refreshEnergyBadge(uId) {
     if (energyIcon) energyIcon.src = '../images/premium-thunder.webp';
     if (display) display.innerHTML = `<img src="../images/infinity.webp" alt="∞" style="width:18px;vertical-align:middle;">`;
     if (premiumAds) premiumAds.style.display = 'none'; // Fixed: properties are assigned, not called as functions
-    if (profileImg) profileImg.src = '../images/premium-profile.webp';
+    if (profileImg && !localStorage.getItem('avatar_' + uId)) profileImg.src = '../images/premium-profile.webp';
     let energyRemaining = Infinity; // Fixed: declared variable scope
     return;
   }
@@ -373,3 +401,162 @@ loadProblems();
 CURRENT_USER_ID = getCurrentUserId();
 refreshEnergyBadge(CURRENT_USER_ID);
 showRandomQuote();
+
+// ================================================
+// AtlasLab — Header Dostluq Bildiriş Zəngi
+// ================================================
+(function () {
+    'use strict';
+
+    const SUPABASE_URL = 'https://xoebhhdirsvjorjlrfzi.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_FpT1VBCd5NKEnrYQbmx9Gw_MqWxVMvN';
+    const DEFAULT_AVATAR = '../images/profile.webp';
+
+    const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g,
+        (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    function getClient() {
+        if (window.globalSupabaseClient) return window.globalSupabaseClient;
+        if (window.supabase) {
+            window.globalSupabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+            return window.globalSupabaseClient;
+        }
+        return null;
+    }
+
+    async function getCurrentUserId(client) {
+        try {
+            const raw = localStorage.getItem('sb-xoebhhdirsvjorjlrfzi-auth-token');
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed?.user?.id) return parsed.user.id;
+            }
+        } catch (_) {}
+        if (!client) return null;
+        try {
+            const { data } = await client.auth.getUser();
+            return data?.user?.id || null;
+        } catch (_) {
+            return null;
+        }
+    }
+
+    function positionBell(wrap) {
+        const anchor = document.querySelector('.theme-mode') || document.querySelector('.profile-badge-bg') || document.querySelector('.profile-bg');
+        if (!anchor) return;
+        const rect = anchor.getBoundingClientRect();
+        if (rect.width > 0 && rect.left > 0) {
+            wrap.style.right = Math.max(54, Math.round(window.innerWidth - rect.left + 10)) + 'px';
+        }
+    }
+
+    async function refreshBell(client, userId) {
+        const badge = document.getElementById('alBellBadge');
+        const list = document.getElementById('alBellList');
+        if (!badge || !list || !client || !userId) return;
+
+        const { data: incoming } = await client
+            .from('friendships')
+            .select('id, requester_id')
+            .eq('addressee_id', userId)
+            .eq('status', 'pending');
+
+        const reqs = incoming || [];
+        if (reqs.length > 0) {
+            badge.textContent = String(reqs.length);
+            badge.hidden = false;
+        } else {
+            badge.hidden = true;
+        }
+
+        if (reqs.length === 0) {
+            list.innerHTML = `<div class="al-bell-empty">Yeni dostluq istəyi yoxdur.</div>`;
+            return;
+        }
+
+        const requesterIds = reqs.map(r => r.requester_id);
+        const [{ data: stats }, { data: avatars }] = await Promise.all([
+            client.from('user_stats').select('user_id, display_name, elo_rating').in('user_id', requesterIds),
+            client.from('profile_avatars').select('user_id, avatar_url').in('user_id', requesterIds)
+        ]);
+        const statsMap = new Map((stats || []).map(s => [s.user_id, s]));
+        const avatarMap = new Map((avatars || []).map(a => [a.user_id, a.avatar_url]));
+
+        list.innerHTML = '';
+        reqs.forEach((reqRow) => {
+            const s = statsMap.get(reqRow.requester_id);
+            const avatarUrl = avatarMap.get(reqRow.requester_id) || DEFAULT_AVATAR;
+            const item = document.createElement('div');
+            item.className = 'al-req-item';
+            item.innerHTML = `
+                <img class="al-req-avatar" src="${escapeHtml(avatarUrl)}" alt="" onerror="this.onerror=null;this.src='${DEFAULT_AVATAR}'">
+                <div class="al-req-info">
+                    <div class="al-req-text"><strong>${escapeHtml(s?.display_name || 'İstifadəçi')}</strong> sizə dostluq istəyi göndərdi</div>
+                    <div class="al-req-elo">ELO: ${s?.elo_rating || 1000}</div>
+                </div>
+                <div class="al-req-actions">
+                    <button type="button" class="al-btn al-btn-accept">Qəbul et</button>
+                    <button type="button" class="al-btn al-btn-reject">Rədd et</button>
+                </div>
+            `;
+            const acceptBtn = item.querySelector('.al-btn-accept');
+            const rejectBtn = item.querySelector('.al-btn-reject');
+
+            acceptBtn.addEventListener('click', async () => {
+                acceptBtn.disabled = true;
+                rejectBtn.disabled = true;
+                const { error } = await client.from('friendships').update({ status: 'accepted' }).eq('id', reqRow.id);
+                if (!error) await refreshBell(client, userId);
+                else { acceptBtn.disabled = false; rejectBtn.disabled = false; }
+            });
+
+            rejectBtn.addEventListener('click', async () => {
+                acceptBtn.disabled = true;
+                rejectBtn.disabled = true;
+                const { error } = await client.from('friendships').delete().eq('id', reqRow.id);
+                if (!error) await refreshBell(client, userId);
+                else { acceptBtn.disabled = false; rejectBtn.disabled = false; }
+            });
+
+            list.appendChild(item);
+        });
+    }
+
+    async function boot() {
+        const topBar = document.querySelector('.top-bar');
+        const client = getClient();
+        if (!topBar || !client || document.getElementById('alBellWrap')) return;
+        const userId = await getCurrentUserId(client);
+        if (!userId) return;
+
+        const wrap = document.createElement('div');
+        wrap.className = 'al-bell-wrap';
+        wrap.id = 'alBellWrap';
+        wrap.innerHTML = `
+            <button type="button" class="al-bell-btn" id="alBellBtn" aria-label="Dostluq bildirişləri" title="Dostluq istəkləri">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                </svg>
+                <span class="al-bell-badge" id="alBellBadge" hidden>0</span>
+            </button>
+            <div class="al-bell-dropdown" id="alBellDropdown" hidden>
+                <div class="al-bell-header"><span>Dostluq istəkləri</span></div>
+                <div id="alBellList"><div class="al-bell-empty">Yüklənir...</div></div>
+            </div>
+        `;
+        topBar.appendChild(wrap);
+        positionBell(wrap);
+        window.addEventListener('resize', () => positionBell(wrap));
+
+        const btn = document.getElementById('alBellBtn');
+        const dropdown = document.getElementById('alBellDropdown');
+        btn.addEventListener('click', (e) => { e.stopPropagation(); dropdown.hidden = !dropdown.hidden; });
+        document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) dropdown.hidden = true; });
+
+        await refreshBell(client, userId);
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+    else boot();
+})();

@@ -222,10 +222,10 @@
             <section class="leaderboard-container">
                 <div class="leaderboard-header">
                     <h3>Liderlər Cədvəli</h3>
-                    <select name="leaderboard" id="leaderboard-select">
-                        <option value="all" selected>Hamısı</option>
-                        <option value="weekly">Həftəlik</option>
-                    </select>
+                    <div class="al-lb-tabs" id="leaderboardTabs" role="tablist">
+                        <button type="button" class="al-lb-tab active" data-lb-tab="all" aria-selected="true">Ümumi</button>
+                        <button type="button" class="al-lb-tab" data-lb-tab="friends" aria-selected="false">Dostlarım</button>
+                    </div>
                 </div>
 
                 <div class="leaderboard-table-wrapper">

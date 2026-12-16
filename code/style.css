@@ -235,7 +235,6 @@ button {
     border-radius: 20px;
     font-weight: 700;
     font-size: 15px;
-    margin: 0 5px;
     box-shadow: 0 2px 4px rgba(0,0,0,0.05);
     transition: all 0.3s ease;
     cursor: default;
@@ -1395,10 +1394,11 @@ body.dark-theme {
 .theme-mode {
     display: flex;
     position: fixed;
-    right: 45px;
+    right: 54px;
 }
 .theme-mode button {
-    width: 48px;
+    width: 34px;
+    padding: 0;
     background-color: transparent;
 }
 #theme-img {
@@ -2385,4 +2385,307 @@ button:not(:disabled):active,
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
   }
+}
+
+/* ================================================
+   AtlasLab — Dostluq Sistemi (Header Bildiriş Zəngi,
+   Liderlər Cədvəli Tabları, Profil Dost Axtarışı)
+   ================================================ */
+.al-bell-wrap {
+    position: fixed;
+    top: 12px;
+    right: 92px;
+    z-index: 150;
+    display: flex;
+    align-items: center;
+}
+.al-bell-btn {
+    position: relative;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid var(--border, rgba(20,18,16,0.12));
+    background: var(--surface, #FAFAF7);
+    color: var(--text-color, #141210);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+.al-bell-btn:hover {
+    border-color: var(--gold, #B89A5A);
+    transform: translateY(-1px);
+}
+.al-bell-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #e53935;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(229, 57, 53, 0.45);
+}
+.al-bell-dropdown {
+    position: absolute;
+    top: 48px;
+    right: 0;
+    width: min(340px, 88vw);
+    max-height: 400px;
+    overflow-y: auto;
+    background: var(--surface, #FAFAF7);
+    color: var(--text-color, #141210);
+    border: 1px solid var(--border, rgba(20,18,16,0.14));
+    border-radius: 14px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.22);
+    padding: 12px;
+    z-index: 200;
+}
+.al-bell-dropdown[hidden] { display: none; }
+.al-bell-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--border, rgba(20,18,16,0.10));
+    font-weight: 700;
+    font-size: 14px;
+}
+.al-bell-empty {
+    padding: 18px 8px;
+    text-align: center;
+    font-size: 13px;
+    opacity: 0.7;
+}
+.al-req-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 6px;
+    border-radius: 10px;
+    transition: background 0.15s ease;
+}
+.al-req-item:hover { background: var(--surface2, #F0EEE9); }
+.al-req-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+    border: 1px solid var(--border, rgba(20,18,16,0.12));
+}
+.al-req-info { flex: 1; min-width: 0; }
+.al-req-text { font-size: 13px; line-height: 1.35; }
+.al-req-text strong { font-weight: 700; }
+.al-req-elo { font-size: 11px; opacity: 0.72; margin-top: 2px; }
+.al-req-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.al-btn {
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-size: 12px;
+    padding: 6px 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s ease, transform 0.15s ease, background 0.15s ease;
+    white-space: nowrap;
+    display: flex;
+    justify-content: center;
+    text-align: center;
+    align-items: center;
+}
+.al-btn:disabled { opacity: 0.65; cursor: default; }
+.al-btn-accept, .al-btn-add { background: var(--gold, #B89A5A); color: #fff; }
+.al-btn-accept:hover:not(:disabled), .al-btn-add:hover:not(:disabled) { opacity: 0.9; }
+.al-btn-reject, .al-btn-remove {
+    background: transparent;
+    color: #e53935;
+    border-color: rgba(229, 57, 53, 0.35);
+}
+.al-btn-reject:hover:not(:disabled), .al-btn-remove:hover:not(:disabled) { background: rgba(229, 57, 53, 0.1); }
+.al-btn-pending {
+    background: var(--surface2, #F0EEE9);
+    color: var(--text-color, #141210);
+    border-color: var(--border, rgba(20,18,16,0.14));
+    opacity: 0.8;
+}
+.al-btn-friend {
+    background: rgba(46, 160, 67, 0.14);
+    color: #2ea043;
+    border-color: rgba(46, 160, 67, 0.32);
+    cursor: default;
+}
+.al-lb-tabs {
+    display: inline-flex;
+    gap: 6px;
+    background: var(--surface2, #F0EEE9);
+    padding: 4px;
+    border-radius: 10px;
+    border: 1px solid var(--border, rgba(20,18,16,0.10));
+}
+.al-lb-tab {
+    border: none;
+    background: transparent;
+    color: var(--text-color, #141210);
+    padding: 6px 14px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+.al-lb-tab.active { background: var(--gold, #B89A5A); color: #fff; }
+.al-lb-user-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+.al-lb-friend-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 11px;
+    opacity: 0.78;
+    margin-top: 3px;
+}
+.al-friends-section {
+    margin-top: 28px;
+    padding-top: 22px;
+    border-top: 1px solid var(--border, rgba(20,18,16,0.12));
+}
+.al-friends-section h2 { font-size: 18px; margin: 0 0 12px; }
+.al-search-row { display: flex; gap: 8px; margin-bottom: 14px; }
+.al-search-row input {
+    flex: 1;
+    border-radius: 10px;
+    padding: 10px 14px;
+    border: 1px solid var(--border, rgba(20,18,16,0.2));
+    background: var(--surface, #FAFAF7);
+    color: var(--text-color, #141210);
+    font-size: 14px;
+}
+.al-friends-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+.al-friend-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--surface2, #F0EEE9);
+    border: 1px solid var(--border, rgba(20,18,16,0.08));
+}
+.al-friend-card-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.al-friend-card-name {
+    font-weight: 600;
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.al-friend-card-sub { font-size: 12px; opacity: 0.72; }
+.al-friends-empty { font-size: 13px; opacity: 0.7; padding: 8px 0; }
+
+/* ─── Leaderboard User Profile Modal ───────────────────────── */
+.al-lb-row-click {
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+.al-lb-row-click:hover {
+    background: var(--surface2, rgba(184, 154, 90, 0.08)) !important;
+}
+body.al-modal-lock {
+    overflow: hidden !important;
+    touch-action: none;
+}
+.al-user-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: transparent;
+    z-index: 499;
+}
+.al-user-modal-backdrop[hidden] { display: none; }
+.al-user-modal {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(340px, calc(100vw - 24px));
+    background: var(--surface, #FAFAF7);
+    color: var(--text-color, #141210);
+    border: 1px solid var(--border, rgba(20,18,16,0.16));
+    border-radius: 18px;
+    padding: 24px 20px 20px;
+    box-shadow: 0 16px 44px rgba(0, 0, 0, 0.22);
+    text-align: center;
+    z-index: 500;
+}
+.al-user-modal[hidden] { display: none; }
+.al-user-modal-close {
+    position: absolute;
+    top: 0px;
+    right: 5px;
+    padding: 15px;
+    background: transparent;
+    color: var(--text-color, #141210);
+    font-size: 25px;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.al-user-modal-avatar {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--gold, #B89A5A);
+    margin: 0 auto 10px;
+    display: block;
+}
+.al-user-modal-name {
+    font-size: 18px;
+    font-weight: 700;
+    margin: 0 0 14px;
+}
+.al-user-modal-stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+}
+.al-user-stat-box {
+    background: var(--surface2, #F0EEE9);
+    border: 1px solid var(--border, rgba(20,18,16,0.08));
+    border-radius: 12px;
+    padding: 10px 8px;
+}
+.al-user-stat-val {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--gold, #B89A5A);
+}
+.al-user-stat-lbl {
+    font-size: 11px;
+    opacity: 0.72;
+    margin-top: 2px;
+}
+.al-user-modal-actions {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+}
+.al-user-modal-actions .al-btn {
+    padding: 9px 18px;
+    font-size: 13px;
 }

@@ -303,20 +303,229 @@ if (window.location.pathname.endsWith("statistics.html")) {
     }
     const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g,
         (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    function closeLeaderboardUserModal() {
+        const modal = document.getElementById('alUserModal');
+        const backdrop = document.getElementById('alUserModalBackdrop');
+        if (modal) modal.hidden = true;
+        if (backdrop) backdrop.hidden = true;
+        document.body.classList.remove('al-modal-lock');
+    }
+
+    function openLeaderboardUserModal({ row, avatarUrl, isPremium, isMe, rel, currentUserId, client, anchorEl, onUpdated }) {
+        let backdrop = document.getElementById('alUserModalBackdrop');
+        if (!backdrop) {
+            backdrop = document.createElement('div');
+            backdrop.id = 'alUserModalBackdrop';
+            backdrop.className = 'al-user-modal-backdrop';
+            backdrop.hidden = true;
+            document.body.appendChild(backdrop);
+            backdrop.addEventListener('click', closeLeaderboardUserModal);
+        }
+
+        let modal = document.getElementById('alUserModal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'alUserModal';
+            modal.className = 'al-user-modal';
+            modal.setAttribute('role', 'dialog');
+            modal.setAttribute('aria-modal', 'true');
+            modal.hidden = true;
+            document.body.appendChild(modal);
+            modal.addEventListener('click', (e) => e.stopPropagation());
+            document.addEventListener('click', (e) => {
+                if (!modal.hidden && !modal.contains(e.target)) {
+                    closeLeaderboardUserModal();
+                }
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && !modal.hidden) closeLeaderboardUserModal();
+            });
+        }
+
+        const AF = window.AtlasFriends;
+        const accuracy = row.total_answered_questions > 0
+            ? Math.round((row.total_correct_answers / row.total_answered_questions) * 100)
+            : 0;
+        const rawName = escapeHtml(row.display_name || 'İstifadəçi #' + row.user_id.slice(0, 5)) + (isMe ? ' (Siz)' : '');
+        const nameHTML = isPremium ? `<span class="rgb-name">${rawName}</span>` : rawName;
+
+        let actionsHTML = '';
+        if (AF && currentUserId && !isMe) {
+            if (rel?.state === 'accepted') {
+                actionsHTML = `
+                    <span class="al-btn al-btn-friend">Dostsunuz</span>
+                    <button type="button" class="al-btn al-btn-remove" id="alModalRemoveBtn">Dostluqdan çıxar</button>
+                `;
+            } else if (rel?.state === 'pending_sent') {
+                actionsHTML = `<button type="button" class="al-btn al-btn-pending" disabled>İstək göndərilib</button>`;
+            } else if (rel?.state === 'pending_received') {
+                actionsHTML = `
+                    <button type="button" class="al-btn al-btn-accept" id="alModalAcceptBtn">Qəbul et</button>
+                    <button type="button" class="al-btn al-btn-reject" id="alModalRejectBtn">Rədd et</button>
+                `;
+            } else {
+                actionsHTML = `<button type="button" class="al-btn al-btn-add" id="alModalAddBtn">+ Dost ol</button>`;
+            }
+        }
+
+        modal.innerHTML = `
+            <button type="button" class="al-user-modal-close" id="alModalCloseBtn" aria-label="Bağla">&times;</button>
+            <img class="al-user-modal-avatar" src="${escapeHtml(avatarUrl)}" alt="" onerror="this.onerror=null;this.src='../images/profile.webp'">
+            <h4 class="al-user-modal-name">${nameHTML}</h4>
+            <div class="al-user-modal-stats">
+                <div class="al-user-stat-box">
+                    <div class="al-user-stat-val">${row.elo_rating || 1000}</div>
+                    <div class="al-user-stat-lbl">ELO Balı</div>
+                </div>
+                <div class="al-user-stat-box">
+                    <div class="al-user-stat-val">${accuracy}%</div>
+                    <div class="al-user-stat-lbl">Düzgünlük</div>
+                </div>
+                <div class="al-user-stat-box">
+                    <div class="al-user-stat-val">${row.current_streak || 0} gün</div>
+                    <div class="al-user-stat-lbl">Aktivlik seriyası</div>
+                </div>
+                <div class="al-user-stat-box">
+                    <div class="al-user-stat-val">${row.quizzes_completed || 0}</div>
+                    <div class="al-user-stat-lbl">Həll sayı</div>
+                </div>
+            </div>
+            <div class="al-user-modal-actions">${actionsHTML}</div>
+        `;
+
+        backdrop.hidden = false;
+        modal.hidden = false;
+        document.body.classList.add('al-modal-lock');
+
+        document.getElementById('alModalCloseBtn').addEventListener('click', closeLeaderboardUserModal);
+
+        const addBtn = document.getElementById('alModalAddBtn');
+        if (addBtn && AF) {
+            addBtn.addEventListener('click', async () => {
+                addBtn.disabled = true;
+                addBtn.textContent = 'Gözləmədə...';
+                addBtn.className = 'al-btn al-btn-pending';
+                const { error } = await AF.sendRequest(client, currentUserId, row.user_id);
+                if (error) {
+                    addBtn.disabled = false;
+                    addBtn.textContent = '+ Dost ol';
+                    addBtn.className = 'al-btn al-btn-add';
+                } else {
+                    addBtn.textContent = 'İstək göndərilib';
+                    if (onUpdated) onUpdated();
+                }
+            });
+        }
+
+        const acceptBtn = document.getElementById('alModalAcceptBtn');
+        if (acceptBtn && AF && rel?.id) {
+            acceptBtn.addEventListener('click', async () => {
+                acceptBtn.disabled = true;
+                const { error } = await AF.acceptRequest(client, rel.id);
+                if (!error) {
+                    await AF.refreshBell();
+                    closeLeaderboardUserModal();
+                    if (onUpdated) onUpdated();
+                } else {
+                    acceptBtn.disabled = false;
+                }
+            });
+        }
+
+        const rejectBtn = document.getElementById('alModalRejectBtn');
+        if (rejectBtn && AF && rel?.id) {
+            rejectBtn.addEventListener('click', async () => {
+                rejectBtn.disabled = true;
+                const { error } = await AF.removeFriendship(client, rel.id);
+                if (!error) {
+                    await AF.refreshBell();
+                    closeLeaderboardUserModal();
+                    if (onUpdated) onUpdated();
+                } else {
+                    rejectBtn.disabled = false;
+                }
+            });
+        }
+
+        const removeBtn = document.getElementById('alModalRemoveBtn');
+        if (removeBtn && AF && rel?.id) {
+            removeBtn.addEventListener('click', async () => {
+                removeBtn.disabled = true;
+                removeBtn.textContent = 'Çıxarılır...';
+                const { error } = await AF.removeFriendship(client, rel.id);
+                if (!error) {
+                    await AF.refreshBell();
+                    closeLeaderboardUserModal();
+                    if (onUpdated) onUpdated();
+                } else {
+                    removeBtn.disabled = false;
+                    removeBtn.textContent = 'Dostluqdan çıxar';
+                }
+            });
+        }
+    }
+
+    let activeLeaderboardTab = 'all';
     async function loadLeaderboard(currentUserId) {
         const client = getSupabase();
         if (!client) return;
 
-        const { data: statsData, error: statsError } = await client
-            .from('user_stats')
-            .select('user_id, display_name, elo_rating, total_answered_questions, total_correct_answers, quizzes_completed')
-            .gt('quizzes_completed', 0)
-            .order('elo_rating', { ascending: false })
-            .limit(30);
+        const tabsEl = document.getElementById('leaderboardTabs');
+        if (tabsEl && !tabsEl.dataset.bound) {
+            tabsEl.dataset.bound = '1';
+            tabsEl.querySelectorAll('.al-lb-tab').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    activeLeaderboardTab = btn.dataset.lbTab || 'all';
+                    tabsEl.querySelectorAll('.al-lb-tab').forEach(b => {
+                        const isAct = b === btn;
+                        b.classList.toggle('active', isAct);
+                        b.setAttribute('aria-selected', String(isAct));
+                    });
+                    loadLeaderboard(currentUserId);
+                });
+            });
+            document.addEventListener('atlas:friends-updated', () => loadLeaderboard(currentUserId));
+        }
 
-        if (statsError || !statsData) return;
-        const activeQuizUsers = statsData.filter(row => (Number(row.quizzes_completed) || 0) > 0);
-        if (activeQuizUsers.length === 0) {
+        const AF = window.AtlasFriends;
+        const friendships = (AF && currentUserId) ? await AF.fetchFriendships(client, currentUserId) : [];
+        const relMap = AF ? AF.buildRelationMap(friendships, currentUserId) : new Map();
+
+        let statsData = [];
+        if (activeLeaderboardTab === 'friends') {
+            if (!currentUserId) {
+                const tbody = document.getElementById('leaderboardBody');
+                if (tbody) tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;opacity:0.7;">Dostlarınızı görmək üçün hesabınıza daxil olun.</td></tr>`;
+                return;
+            }
+            const friendIds = friendships
+                .filter(r => r.status === 'accepted')
+                .map(r => r.requester_id === currentUserId ? r.addressee_id : r.requester_id);
+            const targetIds = Array.from(new Set([currentUserId, ...friendIds]));
+            if (friendIds.length === 0) {
+                const tbody = document.getElementById('leaderboardBody');
+                if (tbody) tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;opacity:0.7;">Hələ dostunuz yoxdur. Ümumi reytinqdən və ya Profil səhifəsindən dost əlavə edin.</td></tr>`;
+                return;
+            }
+            const { data, error } = await client
+                .from('user_stats')
+                .select('user_id, display_name, elo_rating, current_streak, total_answered_questions, total_correct_answers, quizzes_completed')
+                .in('user_id', targetIds)
+                .order('elo_rating', { ascending: false });
+            if (error || !data) return;
+            statsData = data;
+        } else {
+            const { data, error: statsError } = await client
+                .from('user_stats')
+                .select('user_id, display_name, elo_rating, current_streak, total_answered_questions, total_correct_answers, quizzes_completed')
+                .gt('quizzes_completed', 0)
+                .order('elo_rating', { ascending: false })
+                .limit(30);
+            if (statsError || !data) return;
+            statsData = data.filter(row => (Number(row.quizzes_completed) || 0) > 0);
+        }
+
+        if (statsData.length === 0) {
             const tbody = document.getElementById('leaderboardBody');
             if (tbody) tbody.innerHTML = '';
             return;
@@ -349,26 +558,46 @@ if (window.location.pathname.endsWith("statistics.html")) {
             if (isMe) nameToShow += ' (Siz)';
 
             const isPremium = activePremiumUserIds.has(row.user_id);
-            
-            // Əgər premiumdursa xüsusi 'rgb-name' sinfi veririk, deyilsə sadə mətn
-            const nameHTML = isPremium 
-                ? `<span class="rgb-name">${nameToShow}</span>` 
+            const nameHTML = isPremium
+                ? `<span class="rgb-name">${nameToShow}</span>`
                 : nameToShow;
 
-            tbody.innerHTML += `
-                <tr class="${isMe ? 'current-user' : ''}" style="${isMe ? 'background: rgba(234, 207, 30, 0.077);' : ''}">
-                    <td>${index + 1}</td>
-                    <td>
-                        <div class="lb-user">
-                            <img class="lb-avatar" src="${escapeHtml(avatarMap.get(row.user_id) || '../images/profile.webp')}""
-                                alt="" loading="lazy" onerror="this.onerror=null;this.src='../images/profile.webp'">
-                            <span class="lb-name">${nameHTML}</span>
-                        </div>
-                    </td>
-                    <td>${row.elo_rating || 1000}</td>
-                    <td>${accuracy}%</td>
-                </tr>
+            const avatarUrl = avatarMap.get(row.user_id) || '../images/profile.webp';
+
+            const tr = document.createElement('tr');
+            tr.className = isMe ? 'current-user al-lb-row-click' : 'al-lb-row-click';
+            if (isMe) {
+                tr.style.background = 'rgba(234, 207, 30, 0.077)';
+            }
+            tr.innerHTML = `
+                <td>${index + 1}</td>
+                <td>
+                    <div class="lb-user">
+                        <img class="lb-avatar" src="${escapeHtml(avatarUrl)}"
+                            alt="" loading="lazy" onerror="this.onerror=null;this.src='../images/profile.webp'">
+                        <span class="lb-name">${nameHTML}</span>
+                    </div>
+                </td>
+                <td>${row.elo_rating || 1000}</td>
+                <td>${accuracy}%</td>
             `;
+
+            tr.addEventListener('click', (e) => {
+                e.stopPropagation();
+                openLeaderboardUserModal({
+                    row,
+                    avatarUrl,
+                    isPremium,
+                    isMe,
+                    rel: relMap.get(row.user_id),
+                    currentUserId,
+                    client,
+                    anchorEl: tr.querySelector('.lb-user') || tr,
+                    onUpdated: () => loadLeaderboard(currentUserId)
+                });
+            });
+
+            tbody.appendChild(tr);
         });
     }
 
@@ -1003,3 +1232,461 @@ if (window.location.pathname.includes("premium.html")) {
         window.open(whatsappUrl, '_blank');
     };
 }
+
+// ================================================
+// AtlasLab — Dostluq Sistemi
+// ================================================
+(function (root) {
+    'use strict';
+
+    const SUPABASE_URL = 'https://xoebhhdirsvjorjlrfzi.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_FpT1VBCd5NKEnrYQbmx9Gw_MqWxVMvN';
+    const DEFAULT_AVATAR = '../images/profile.webp';
+
+    const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g,
+        (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    function getClient() {
+        if (root.globalSupabaseClient) return root.globalSupabaseClient;
+        if (root.supabase) {
+            root.globalSupabaseClient = root.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+            return root.globalSupabaseClient;
+        }
+        return null;
+    }
+
+    async function getCurrentUserId(client) {
+        try {
+            const raw = localStorage.getItem('sb-xoebhhdirsvjorjlrfzi-auth-token');
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed?.user?.id) return parsed.user.id;
+            }
+        } catch (_) {}
+        if (!client) return null;
+        try {
+            const { data } = await client.auth.getUser();
+            return data?.user?.id || null;
+        } catch (_) {
+            return null;
+        }
+    }
+
+    async function fetchFriendships(client, userId) {
+        if (!client || !userId) return [];
+        const { data, error } = await client
+            .from('friendships')
+            .select('id, requester_id, addressee_id, status, created_at')
+            .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`);
+        if (error || !data) return [];
+        return data;
+    }
+
+    function buildRelationMap(rows, currentUserId) {
+        const map = new Map();
+        (rows || []).forEach((row) => {
+            const otherId = row.requester_id === currentUserId ? row.addressee_id : row.requester_id;
+            let state = 'none';
+            if (row.status === 'accepted') state = 'accepted';
+            else if (row.requester_id === currentUserId) state = 'pending_sent';
+            else state = 'pending_received';
+            map.set(otherId, { id: row.id, state, row });
+        });
+        return map;
+    }
+
+    async function sendRequest(client, requesterId, addresseeId) {
+        if (!client || !requesterId || !addresseeId || requesterId === addresseeId) {
+            return { error: { message: 'Etibarsız istifadəçi.' } };
+        }
+        return await client
+            .from('friendships')
+            .insert({ requester_id: requesterId, addressee_id: addresseeId, status: 'pending' })
+            .select()
+            .single();
+    }
+
+    async function acceptRequest(client, friendshipId) {
+        if (!client || !friendshipId) return { error: { message: 'ID tapılmadı.' } };
+        return await client
+            .from('friendships')
+            .update({ status: 'accepted' })
+            .eq('id', friendshipId)
+            .select()
+            .single();
+    }
+
+    async function removeFriendship(client, friendshipId) {
+        if (!client || !friendshipId) return { error: { message: 'ID tapılmadı.' } };
+        return await client
+            .from('friendships')
+            .delete()
+            .eq('id', friendshipId);
+    }
+
+    async function fetchUserProfiles(client, userIds) {
+        if (!client || !userIds || userIds.length === 0) return new Map();
+        const uniqueIds = Array.from(new Set(userIds));
+        const [{ data: stats }, { data: avatars }] = await Promise.all([
+            client.from('user_stats')
+                .select('user_id, display_name, elo_rating, current_streak, total_answered_questions, total_correct_answers, quizzes_completed')
+                .in('user_id', uniqueIds),
+            client.from('profile_avatars')
+                .select('user_id, avatar_url')
+                .in('user_id', uniqueIds)
+        ]);
+        const avatarMap = new Map((avatars || []).map(a => [a.user_id, a.avatar_url]));
+        const profileMap = new Map();
+        (stats || []).forEach(s => {
+            profileMap.set(s.user_id, {
+                ...s,
+                avatar_url: avatarMap.get(s.user_id) || DEFAULT_AVATAR
+            });
+        });
+        uniqueIds.forEach(uid => {
+            if (!profileMap.has(uid)) {
+                profileMap.set(uid, {
+                    user_id: uid,
+                    display_name: 'İstifadəçi #' + uid.slice(0, 5),
+                    elo_rating: 1000,
+                    current_streak: 0,
+                    total_answered_questions: 0,
+                    total_correct_answers: 0,
+                    quizzes_completed: 0,
+                    avatar_url: avatarMap.get(uid) || DEFAULT_AVATAR
+                });
+            }
+        });
+        return profileMap;
+    }
+
+    function positionBell(wrap) {
+        const themeEl = document.querySelector('.theme-mode');
+        const badgeEl = document.querySelector('.profile-badge-bg') || document.querySelector('.profile-bg');
+        const anchor = themeEl || badgeEl;
+        if (!anchor) return;
+        const rect = anchor.getBoundingClientRect();
+        if (rect.width > 0 && rect.left > 0) {
+            const rightPx = Math.max(54, Math.round(window.innerWidth - rect.left + 10));
+            wrap.style.right = rightPx + 'px';
+        }
+    }
+
+    async function initHeaderBell(client, userId) {
+        const topBar = document.querySelector('.top-bar');
+        if (!topBar || document.getElementById('alBellWrap') || !userId) return;
+
+        const wrap = document.createElement('div');
+        wrap.className = 'al-bell-wrap';
+        wrap.id = 'alBellWrap';
+        wrap.innerHTML = `
+            <button type="button" class="al-bell-btn" id="alBellBtn" aria-label="Dostluq bildirişləri" title="Dostluq istəkləri">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                </svg>
+                <span class="al-bell-badge" id="alBellBadge" hidden>0</span>
+            </button>
+            <div class="al-bell-dropdown" id="alBellDropdown" hidden>
+                <div class="al-bell-header">
+                    <span>Bildirişlər</span>
+                </div>
+                <div id="alBellList">
+                    <div class="al-bell-empty">Yüklənir...</div>
+                </div>
+            </div>
+        `;
+        topBar.appendChild(wrap);
+        positionBell(wrap);
+        window.addEventListener('resize', () => positionBell(wrap));
+
+        const btn = document.getElementById('alBellBtn');
+        const dropdown = document.getElementById('alBellDropdown');
+
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            dropdown.hidden = !dropdown.hidden;
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!wrap.contains(e.target)) dropdown.hidden = true;
+        });
+
+        await refreshBell(client, userId);
+    }
+
+    async function refreshBell(client, userId) {
+        const badge = document.getElementById('alBellBadge');
+        const list = document.getElementById('alBellList');
+        if (!badge || !list || !client || !userId) return;
+
+        const rows = await fetchFriendships(client, userId);
+        const incoming = rows.filter(r => r.status === 'pending' && r.addressee_id === userId);
+
+        if (incoming.length > 0) {
+            badge.textContent = String(incoming.length);
+            badge.hidden = false;
+        } else {
+            badge.hidden = true;
+        }
+
+        if (incoming.length === 0) {
+            list.innerHTML = `<div class="al-bell-empty">Yeni bildiriş yoxdur.</div>`;
+            return;
+        }
+
+        const requesterIds = incoming.map(r => r.requester_id);
+        const profiles = await fetchUserProfiles(client, requesterIds);
+
+        list.innerHTML = '';
+        incoming.forEach((reqRow) => {
+            const p = profiles.get(reqRow.requester_id);
+            const item = document.createElement('div');
+            item.className = 'al-req-item';
+            item.innerHTML = `
+                <img class="al-req-avatar" src="${escapeHtml(p?.avatar_url || DEFAULT_AVATAR)}" alt="" onerror="this.onerror=null;this.src='${DEFAULT_AVATAR}'">
+                <div class="al-req-info">
+                    <div class="al-req-text"><strong>${escapeHtml(p?.display_name || 'İstifadəçi')}</strong> sizə dostluq istəyi göndərdi</div>
+                    <div class="al-req-elo">ELO: ${p?.elo_rating || 1000}</div>
+                </div>
+                <div class="al-req-actions">
+                    <button type="button" class="al-btn al-btn-accept">Qəbul et</button>
+                    <button type="button" class="al-btn al-btn-reject">Rədd et</button>
+                </div>
+            `;
+            const acceptBtn = item.querySelector('.al-btn-accept');
+            const rejectBtn = item.querySelector('.al-btn-reject');
+
+            acceptBtn.addEventListener('click', async () => {
+                acceptBtn.disabled = true;
+                rejectBtn.disabled = true;
+                const { error } = await acceptRequest(client, reqRow.id);
+                if (!error) {
+                    await refreshBell(client, userId);
+                    document.dispatchEvent(new CustomEvent('atlas:friends-updated'));
+                } else {
+                    acceptBtn.disabled = false;
+                    rejectBtn.disabled = false;
+                }
+            });
+
+            rejectBtn.addEventListener('click', async () => {
+                acceptBtn.disabled = true;
+                rejectBtn.disabled = true;
+                const { error } = await removeFriendship(client, reqRow.id);
+                if (!error) {
+                    await refreshBell(client, userId);
+                    document.dispatchEvent(new CustomEvent('atlas:friends-updated'));
+                } else {
+                    acceptBtn.disabled = false;
+                    rejectBtn.disabled = false;
+                }
+            });
+
+            list.appendChild(item);
+        });
+    }
+
+    async function initProfileFriends(client, userId) {
+        const container = document.getElementById('friends-profile-section');
+        if (!container || !client || !userId) return;
+
+        container.innerHTML = `
+            <div class="al-friends-section">
+                <h2>Dost axtar</h2>
+                <div class="al-search-row">
+                    <input type="text" id="alFriendSearchInput" placeholder="Tələbə yoldaşının adını yaz...">
+                    <button type="button" class="al-btn al-btn-add" id="alFriendSearchBtn">Axtar</button>
+                </div>
+                <div class="al-friends-list" id="alFriendSearchResults"></div>
+
+                <h2>Dostlarım (<span id="alFriendsCount">0</span>)</h2>
+                <div class="al-friends-list" id="alFriendsList">
+                    <div class="al-friends-empty">Yüklənir...</div>
+                </div>
+            </div>
+        `;
+
+        const searchInput = document.getElementById('alFriendSearchInput');
+        const searchBtn = document.getElementById('alFriendSearchBtn');
+        const searchResults = document.getElementById('alFriendSearchResults');
+        const friendsList = document.getElementById('alFriendsList');
+        const friendsCount = document.getElementById('alFriendsCount');
+
+        async function renderFriendsList() {
+            const rows = await fetchFriendships(client, userId);
+            const accepted = rows.filter(r => r.status === 'accepted');
+            friendsCount.textContent = String(accepted.length);
+
+            if (accepted.length === 0) {
+                friendsList.innerHTML = `<div class="al-friends-empty">Hələ dostunuz yoxdur. Yuxarıdan axtarıb dostluq göndərə bilərsiniz.</div>`;
+                return;
+            }
+
+            const friendIds = accepted.map(r => r.requester_id === userId ? r.addressee_id : r.requester_id);
+            const profiles = await fetchUserProfiles(client, friendIds);
+
+            friendsList.innerHTML = '';
+            accepted.forEach((row) => {
+                const fid = row.requester_id === userId ? row.addressee_id : row.requester_id;
+                const p = profiles.get(fid);
+                const card = document.createElement('div');
+                card.className = 'al-friend-card';
+                card.innerHTML = `
+                    <div class="al-friend-card-left">
+                        <img class="al-req-avatar" src="${escapeHtml(p?.avatar_url || DEFAULT_AVATAR)}" alt="" onerror="this.onerror=null;this.src='${DEFAULT_AVATAR}'">
+                        <div>
+                            <div class="al-friend-card-name">${escapeHtml(p?.display_name || 'İstifadəçi')}</div>
+                            <div class="al-friend-card-sub">ELO: ${p?.elo_rating || 1000} · Seriya: ${p?.current_streak || 0} gün</div>
+                        </div>
+                    </div>
+                    <button type="button" class="al-btn al-btn-remove">Dostluqdan çıxar</button>
+                `;
+                const removeBtn = card.querySelector('.al-btn-remove');
+                removeBtn.addEventListener('click', async () => {
+                    removeBtn.disabled = true;
+                    removeBtn.textContent = 'Çıxarılır...';
+                    const { error } = await removeFriendship(client, row.id);
+                    if (!error) {
+                        await renderFriendsList();
+                        await refreshBell(client, userId);
+                    } else {
+                        removeBtn.disabled = false;
+                        removeBtn.textContent = 'Dostluqdan çıxar';
+                    }
+                });
+                friendsList.appendChild(card);
+            });
+        }
+
+        async function runSearch() {
+            const q = searchInput.value.trim();
+            if (!q) {
+                searchResults.innerHTML = '';
+                return;
+            }
+            searchBtn.disabled = true;
+            const [{ data: users }, rows] = await Promise.all([
+                client.from('user_stats')
+                    .select('user_id, display_name, elo_rating')
+                    .ilike('display_name', `%${q}%`)
+                    .neq('user_id', userId)
+                    .limit(10),
+                fetchFriendships(client, userId)
+            ]);
+            searchBtn.disabled = false;
+
+            if (!users || users.length === 0) {
+                searchResults.innerHTML = `<div class="al-friends-empty">Uyğun istifadəçi tapılmadı.</div>`;
+                return;
+            }
+
+            const profiles = await fetchUserProfiles(client, users.map(u => u.user_id));
+            const relMap = buildRelationMap(rows, userId);
+            searchResults.innerHTML = '';
+
+            users.forEach((u) => {
+                const p = profiles.get(u.user_id);
+                const rel = relMap.get(u.user_id);
+                const card = document.createElement('div');
+                card.className = 'al-friend-card';
+
+                let actionHtml = `<button type="button" class="al-btn al-btn-add">+ Dost ol</button>`;
+                if (rel?.state === 'accepted') {
+                    actionHtml = `<span class="al-btn al-btn-friend">Dostsunuz</span>`;
+                } else if (rel?.state === 'pending_sent') {
+                    actionHtml = `<button type="button" class="al-btn al-btn-pending" disabled>İstək göndərilib</button>`;
+                } else if (rel?.state === 'pending_received') {
+                    actionHtml = `<button type="button" class="al-btn al-btn-accept">Qəbul et</button>`;
+                }
+
+                card.innerHTML = `
+                    <div class="al-friend-card-left">
+                        <img class="al-req-avatar" src="${escapeHtml(p?.avatar_url || DEFAULT_AVATAR)}" alt="" onerror="this.onerror=null;this.src='${DEFAULT_AVATAR}'">
+                        <div>
+                            <div class="al-friend-card-name">${escapeHtml(u.display_name || 'İstifadəçi')}</div>
+                            <div class="al-friend-card-sub">ELO: ${u.elo_rating || 1000}</div>
+                        </div>
+                    </div>
+                    ${actionHtml}
+                `;
+
+                const addBtn = card.querySelector('.al-btn-add');
+                if (addBtn) {
+                    addBtn.addEventListener('click', async () => {
+                        addBtn.disabled = true;
+                        addBtn.textContent = 'Gözləmədə...';
+                        addBtn.className = 'al-btn al-btn-pending';
+                        const { error } = await sendRequest(client, userId, u.user_id);
+                        if (error) {
+                            addBtn.disabled = false;
+                            addBtn.textContent = '+ Dost ol';
+                            addBtn.className = 'al-btn al-btn-add';
+                        } else {
+                            addBtn.textContent = 'İstək göndərilib';
+                        }
+                    });
+                }
+
+                const acceptBtn = card.querySelector('.al-btn-accept');
+                if (acceptBtn && rel?.id) {
+                    acceptBtn.addEventListener('click', async () => {
+                        acceptBtn.disabled = true;
+                        const { error } = await acceptRequest(client, rel.id);
+                        if (!error) {
+                            await renderFriendsList();
+                            await refreshBell(client, userId);
+                            await runSearch();
+                        } else {
+                            acceptBtn.disabled = false;
+                        }
+                    });
+                }
+
+                searchResults.appendChild(card);
+            });
+        }
+
+        searchBtn.addEventListener('click', runSearch);
+        searchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                runSearch();
+            }
+        });
+
+        document.addEventListener('atlas:friends-updated', renderFriendsList);
+        await renderFriendsList();
+    }
+
+    async function boot() {
+        const client = getClient();
+        if (!client) return;
+        const userId = await getCurrentUserId(client);
+        if (!userId) return;
+        await initHeaderBell(client, userId);
+        await initProfileFriends(client, userId);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot);
+    } else {
+        boot();
+    }
+
+    root.AtlasFriends = {
+        getClient,
+        getCurrentUserId,
+        fetchFriendships,
+        buildRelationMap,
+        sendRequest,
+        acceptRequest,
+        removeFriendship,
+        fetchUserProfiles,
+        refreshBell: async () => {
+            const client = getClient();
+            const uid = await getCurrentUserId(client);
+            return refreshBell(client, uid);
+        }
+    };
+})(window);

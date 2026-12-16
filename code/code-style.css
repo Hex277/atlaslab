@@ -238,6 +238,9 @@ button {
 }
 .profile-bg img {
     width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
 }
 .limit-badge {
     display: inline-flex;
@@ -248,7 +251,6 @@ button {
     border-radius: 20px;
     font-weight: 700;
     font-size: 15px;
-    margin: 0 5px;
     box-shadow: 0 2px 4px rgba(0,0,0,0.05);
     transition: all 0.3s ease;
     cursor: default;
@@ -678,10 +680,11 @@ body.dark-theme {
 .theme-mode {
     display: flex;
     position: fixed;
-    right: 45px;
+    right: 54px;
 }
 .theme-mode button {
-    width: 48px;
+    width: 34px;
+    padding: 0;
     background-color: transparent;
 }
 #theme-img {
@@ -1851,3 +1854,123 @@ button:not(:disabled):active,
     transition-duration: .01ms !important;
   }
 }
+
+/* ================================================
+   AtlasLab — Dostluq Bildiriş Zəngi
+   ================================================ */
+.al-bell-wrap {
+    position: fixed;
+    top: 12px;
+    right: 92px;
+    z-index: 150;
+    display: flex;
+    align-items: center;
+}
+.al-bell-btn {
+    position: relative;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid var(--border, rgba(20,18,16,0.12));
+    background: var(--surface, #FAFAF7);
+    color: var(--text-color, #141210);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+.al-bell-btn:hover {
+    border-color: var(--gold, #B89A5A);
+    transform: translateY(-1px);
+}
+.al-bell-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #e53935;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(229, 57, 53, 0.45);
+}
+.al-bell-dropdown {
+    position: absolute;
+    top: 48px;
+    right: 0;
+    width: min(340px, 88vw);
+    max-height: 400px;
+    overflow-y: auto;
+    background: var(--surface, #FAFAF7);
+    color: var(--text-color, #141210);
+    border: 1px solid var(--border, rgba(20,18,16,0.14));
+    border-radius: 14px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.22);
+    padding: 12px;
+    z-index: 200;
+}
+.al-bell-dropdown[hidden] { display: none; }
+.al-bell-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--border, rgba(20,18,16,0.10));
+    font-weight: 700;
+    font-size: 14px;
+}
+.al-bell-empty {
+    padding: 18px 8px;
+    text-align: center;
+    font-size: 13px;
+    opacity: 0.7;
+}
+.al-req-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 6px;
+    border-radius: 10px;
+    transition: background 0.15s ease;
+}
+.al-req-item:hover { background: var(--surface2, #F0EEE9); }
+.al-req-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+    border: 1px solid var(--border, rgba(20,18,16,0.12));
+}
+.al-req-info { flex: 1; min-width: 0; }
+.al-req-text { font-size: 13px; line-height: 1.35; }
+.al-req-text strong { font-weight: 700; }
+.al-req-elo { font-size: 11px; opacity: 0.72; margin-top: 2px; }
+.al-req-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.al-btn {
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s ease, transform 0.15s ease, background 0.15s ease;
+    white-space: nowrap;
+}
+.al-btn:disabled { opacity: 0.65; cursor: default; }
+.al-btn-accept { background: var(--gold, #B89A5A); color: #fff; }
+.al-btn-accept:hover:not(:disabled) { opacity: 0.9; }
+.al-btn-reject {
+    background: transparent;
+    color: #e53935;
+    border-color: rgba(229, 57, 53, 0.35);
+}
+.al-btn-reject:hover:not(:disabled) { background: rgba(229, 57, 53, 0.1); }
