@@ -2901,16 +2901,60 @@ if (window.location.pathname.includes("premium.html")) {
         return profileMap;
     }
 
+    function positionBellDropdown(wrap) {
+        const btn = wrap.querySelector('#alBellBtn');
+        const dropdown = wrap.querySelector('#alBellDropdown');
+        if (!btn || !dropdown) return;
+
+        const btnRect = btn.getBoundingClientRect();
+        if (btnRect.width === 0) return;
+
+        const btnCenterX = btnRect.left + btnRect.width / 2;
+        const margin = 12;
+
+        if (window.innerWidth <= 640) {
+            dropdown.style.position = 'fixed';
+            dropdown.style.top = Math.round(btnRect.bottom + 12) + 'px';
+            dropdown.style.left = margin + 'px';
+            dropdown.style.right = margin + 'px';
+            dropdown.style.width = 'auto';
+            const ddWidth = Math.max(200, window.innerWidth - margin * 2);
+            const ddRight = window.innerWidth - margin;
+            const tailRight = Math.round(ddRight - btnCenterX - 7);
+            const clampedTail = Math.max(14, Math.min(ddWidth - 26, tailRight));
+            dropdown.style.setProperty('--al-bell-tail-right', clampedTail + 'px');
+        } else {
+            dropdown.style.position = '';
+            dropdown.style.top = '';
+            dropdown.style.left = '';
+            dropdown.style.right = '';
+            dropdown.style.width = '';
+            const ddWidth = Math.min(340, window.innerWidth - margin * 2);
+            const overflowLeft = margin - (btnRect.right - ddWidth);
+            if (overflowLeft > 0) {
+                dropdown.style.right = (-overflowLeft) + 'px';
+                const ddRight = btnRect.right + overflowLeft;
+                const tailRight = Math.round(ddRight - btnCenterX - 7);
+                const clampedTail = Math.max(14, Math.min(ddWidth - 26, tailRight));
+                dropdown.style.setProperty('--al-bell-tail-right', clampedTail + 'px');
+            } else {
+                dropdown.style.setProperty('--al-bell-tail-right', '11px');
+            }
+        }
+    }
+
     function positionBell(wrap) {
         const themeEl = document.querySelector('.theme-mode');
         const badgeEl = document.querySelector('.profile-badge-bg') || document.querySelector('.profile-bg');
         const anchor = themeEl || badgeEl;
-        if (!anchor) return;
-        const rect = anchor.getBoundingClientRect();
-        if (rect.width > 0 && rect.left > 0) {
-            const rightPx = Math.max(54, Math.round(window.innerWidth - rect.left + 10));
-            wrap.style.right = rightPx + 'px';
+        if (anchor) {
+            const rect = anchor.getBoundingClientRect();
+            if (rect.width > 0 && rect.left > 0) {
+                const rightPx = Math.max(54, Math.round(window.innerWidth - rect.left + 10));
+                wrap.style.right = rightPx + 'px';
+            }
         }
+        positionBellDropdown(wrap);
     }
 
     async function initHeaderBell(client, userId) {
@@ -2947,6 +2991,7 @@ if (window.location.pathname.includes("premium.html")) {
         btn.addEventListener('click', (e) => {
             e.stopPropagation();
             dropdown.hidden = !dropdown.hidden;
+            if (!dropdown.hidden) positionBellDropdown(wrap);
         });
 
         document.addEventListener('click', (e) => {
