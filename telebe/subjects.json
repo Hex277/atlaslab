@@ -82,6 +82,13 @@
         "type": "humanitar"
       },
       {
+        "id": "ehtimal-nezeriyyesi-azmiu",
+        "title": "Ehtimal nəzəriyyəsi və riyazi statistika",
+        "icon": "📐",
+        "count": 10,
+        "type": "texniki"
+      },
+      {
         "id": "felsefe-aztu",
         "title": "Fəlsəfə",
         "icon": "🗿",
@@ -444,6 +451,7 @@
             "sahibkarliq-biznes",
             "komp-arxitekturasi-azmiu",
             "komp-sebekeleri-azmiu",
+            "ehtimal-nezeriyyesi-azmiu",
             "xarici-dilde-isguzar-ve-akademik-kommunikasiya-3-azmiu",
             "xarici-dilde-isguzar-ve-akademik-kommunikasiya-4-azmiu",
             "xarici-dilde-isguzar-ve-akademik-kommunikasiya-azmiu",
