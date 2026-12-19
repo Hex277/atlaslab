@@ -1958,6 +1958,27 @@ body.dark-theme #report img {
 .sual-word p {
     padding-top: 0;
 }
+frac {
+  display: inline-flex;
+  flex-direction: column;
+  vertical-align: middle;
+  text-align: center;
+  margin: 0 3px;
+}
+frac > num { border-bottom: 1px solid; padding: 0 4px; }
+frac > den { padding: 0 4px; }
+
+/* aranjeman, kombinezon və inteqral/cəm limitləri üçün */
+ss {
+  display: inline-flex;
+  flex-direction: column;
+  vertical-align: middle;
+  font-size: .7em;
+  line-height: 1.1;
+}
+
+/* kvadrat kök üçün */
+sqrt { border-top: 1px solid; padding: 0 2px; }
 .options {
     height: auto;
     width: 100%;
