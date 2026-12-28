@@ -47,7 +47,10 @@ const aforizmler = [
     { text: "Ağıl doldurulası qab deyil, alovlandırılası oddur.", author: "Plutarx" },
     { text: "Təhsil həyata hazırlıq deyil, təhsil həyatın özüdür.", author: "Con Dyui" },
     { text: "Mən heç vaxt məktəbdə oxumağımın öz təhsilimə mane olmasına icazə verməmişəm.", author: "Mark Tven" },
-    { text: "Nə qədər yavaş getsən də, dayanmadığın müddətcə önəmli deyil.", author: "Konfutsi" }
+    { text: "Nə qədər yavaş getsən də, dayanmadığın müddətcə önəmli deyil.", author: "Konfutsi" },
+    { text: "İnsan öyrəndikcə yaşayır, öyrənməyi dayandıran insan isə yalnız nəfəs alır.", author: "Seneka"},
+    { text: "Kim nə qədər irəli gedirsə getsin, əsas olan sənin dayanmamağındır.", author: "Konfutsi"},
+    { text: "Gələcəyi proqnozlaşdırmağın ən yaxşı yolu onu icad etməkdir.", author: "Alan Kay"}
 ];  
 
 function showRandomQuote() {

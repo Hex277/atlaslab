@@ -1,129 +1,45 @@
 <!DOCTYPE html>
 <html lang="az">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hesab Təsdiqləndi - AtlasLab</title>
-    <link rel="icon" href="../logo.webp" type="image/webp">
-    <style>
-        :root {
-            --progress-color: #B89A5A;
-            --bg: #f8f9fa;
-            --border: #B89A5A;
-            --top-bg: rgba(255, 255, 255, 0.575);
-            --text-color: #222;
-            --text-muted: #B89A5A; /* Açıq temada alt yazılar üçün */
-            --surface:         #FAFAF7;
-            --surface2:        #F0EEE9;
-            --correct: #e5f7ec;
-            --icon-color: #28a745; /* Açıq temada tünd yaşıl ikon */
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mesaj Bubble</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f1f5f9;
+      padding: 40px;
+    }
 
-        body.dark-theme {
-            --bg: #0F1117;
-            --border: #B89A5A;
-            --top-bg: #0F1117;
-            --text-color: #fff;
-            --text-muted: #9aaaba; /* Qara temada alt yazılar üçün daha aydın boz rəng */
-            --surface:         #1B1A18;
-            --surface2:        #222120;
-            --correct: #1a2720;
-            --icon-color: #4CAF50; /* Qara temada parlayan yaşıl ikon */
-        }
+    .chat-bubble {
+      position: relative;
+      max-width: 340px;
+      background: #ffffff;
+      color: #0f172a;
+      padding: 14px 18px;
+      border-radius: 0 14px 14px 14px; /* Sol üst küncü düz saxlayırıq */
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+      line-height: 1.5;
+    }
 
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: var(--surface2);
-            color: var(--text-color);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            margin: 0;
-            transition: background-color 0.3s ease, color 0.3s ease; /* Temalar arası yumşaq keçid */
-        }
-
-        .success-card {
-            background-color: var(--surface);
-            padding: 40px;
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
-            text-align: center;
-            max-width: 400px;
-            width: 90%;
-            transition: background-color 0.3s ease, border-color 0.3s ease;
-        }
-        @media(max-width:768px) {
-            .success-card {
-                width: 70%;
-            }
-        }
-        .icon {
-            display: inline-flex;
-            justify-content: center;
-            align-items: center;
-            width: 80px;
-            height: 80px;
-            background-color: var(--correct);
-            color: var(--icon-color);
-            font-size: 40px;
-            border-radius: 50%;
-            margin-bottom: 20px;
-            transition: background-color 0.3s ease, color 0.3s ease;
-        }
-
-        h1 { 
-            font-size: 26px; 
-            margin-top: 0; 
-            margin-bottom: 10px;
-            color: var(--text-color);
-        }
-
-        p { 
-            font-size: 15px;
-            line-height: 1.6; 
-            margin-bottom: 30px; 
-            color: var(--text-muted); /* Dinamik alt yazı rəngi */
-        }
-
-        .btn {
-            display: inline-block;
-            background-color: var(--progress-color);
-            color: #ffffff; /* Düymə üzərindəki yazı həmişə ağ qalmalıdır */
-            text-decoration: none;
-            padding: 14px 32px;
-            border-radius: 8px;
-            font-weight: 600;
-            transition: opacity 0.3s ease, transform 0.1s;
-        }
-
-        .btn:hover { 
-            opacity: 0.85; 
-        }
-
-        .btn:active {
-            transform: scale(0.97);
-        }
-    </style>
+    /* Sol üst çıxıntı (üçbucaq) */
+    .chat-bubble::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -10px; /* Çıxıntının sola nə qədər uzanacağı */
+      width: 0;
+      height: 0;
+      border-top: 12px solid #ffffff; /* Qutunun rəngi ilə eyni olmalıdır */
+      border-left: 10px solid transparent;
+    }
+  </style>
 </head>
 <body>
 
-    <div class="success-card">
-        <div class="icon">✓</div>
-        <h1>Təbriklər!</h1>
-        <p>E-poçt ünvanınız uğurla təsdiqləndi. Artıq AtlasLab platformasına daxil olub bütün imkanlardan istifadə edə bilərsiniz.</p>
-        <a href="./login.html" class="btn">Hesaba Daxil Ol</a>
-    </div>
-
-    <script>
-        window.onload = function() {
-            if(window.location.hash) {
-                history.replaceState(null, null, window.location.pathname);
-            }
-        };
-    </script>
+  <div class="chat-bubble">
+    Salam! Bu qutunun sol üstündən mesaj balonu kimi çıxıntısı var.
+  </div>
 
 </body>
-<script src="../theme.js"></script>
 </html>

@@ -1409,7 +1409,7 @@ if (window.location.pathname.includes("premium.html")) {
         if (anchor) {
             const rect = anchor.getBoundingClientRect();
             if (rect.width > 0 && rect.left > 0) {
-                const rightPx = Math.max(54, Math.round(window.innerWidth - rect.left + 10));
+                const rightPx = Math.max(54, Math.round(window.innerWidth - rect.left + 15));
                 wrap.style.right = rightPx + 'px';
             }
         }

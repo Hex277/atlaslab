@@ -2123,6 +2123,7 @@ body.dark-theme #sound-toggle-btn img {
     color: var(--text-color);
     text-align: left;
     cursor: pointer;
+    white-space: nowrap;
     transition: background-color 0.2s ease, color 0.2s ease;
 }
 
@@ -2133,11 +2134,13 @@ body.dark-theme #sound-toggle-btn img {
 }
 
 /* Söndür seçiminin fərqlənməsi üçün kiçik toxunuş */
-.noise-option[data-value="none"] {
+.noise-option[data-value="none"],
+.noise-option[data-value="toggle-sfx"] {
     border-bottom: 1px solid #eeeeee;
     color: rgb(255, 48, 48);
 }
-.noise-option[data-value="none"]:hover {
+.noise-option[data-value="none"]:hover,
+.noise-option[data-value="toggle-sfx"]:hover {
     background-color: var(--border);
     color: red;
 }

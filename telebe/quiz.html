@@ -159,6 +159,7 @@
                             <button id="sound-toggle-btn"><img src="../images/audio-off.png" alt="Səs"></button>                            
                             <!-- Düymənin tam üzərində açılacaq xüsusi menyu -->
                             <div id="custom-noise-menu" style="display: none;">
+                                <div class="noise-option" id="sfx-toggle-option" data-value="toggle-sfx">Səsləri deaktiv et</div>
                                 <div class="noise-option" data-value="none">Söndür</div>
                                 <div class="noise-option" data-value="white">White Noise</div>
                                 <div class="noise-option" data-value="brown">Brown Noise</div>
@@ -189,7 +190,8 @@
         </div>
     </div>
 </body>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+<script>if (!window.supabase) document.write('<script src="https://fastly.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>');</script>
 <script src="..\theme.js"></script>
 <script src="..\menu.js"></script>
 <script src="script.js"></script>

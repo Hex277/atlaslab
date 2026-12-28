@@ -1831,8 +1831,14 @@ if (window.location.pathname.endsWith("quiz.html")) {
                     }
                 }
                 // Qısa səs effektləri (SFX) üçün obyektlər
-                const sfxCorrect = new Audio(window.location.origin + '/sounds/correct.mp3');
-                const sfxWrong = new Audio(window.location.origin + '/sounds/wrong.mp3');
+                const soundsBase = new URL('../sounds/', window.location.href).href;
+                // Qısa səs effektləri (SFX) üçün obyektlər
+                const sfxCorrect = new Audio(`${soundsBase}correct.mp3`);
+                const sfxWrong = new Audio(`${soundsBase}wrong.mp3`);
+                sfxCorrect.preload = 'auto';
+                sfxWrong.preload = 'auto';
+
+                let isSfxEnabled = localStorage.getItem('quizSfxEnabled') !== 'false';
                 async function handleOptionClick(btn, questionData, index) {
                     const selected = btn.dataset.key;
                     userAnswers[index] = selected;
@@ -1845,8 +1851,10 @@ if (window.location.pathname.endsWith("quiz.html")) {
 
                     if (selected === correctAnswer) {
                         // 🔊 Doğru cavab səsini anında başladırıq
-                        sfxCorrect.currentTime = 0;
-                        sfxCorrect.play().catch(err => console.log("Səs başladılarkən xəta baş verdi:", err));
+                        if (isSfxEnabled) {
+                            sfxCorrect.currentTime = 0;
+                            sfxCorrect.play().catch(err => console.log("Səs başladılarkən xəta baş verdi:", err));
+                        }
 
                         btn.classList.add("correct");
                         if (nextBtn) nextBtn.disabled = false;
@@ -1854,8 +1862,10 @@ if (window.location.pathname.endsWith("quiz.html")) {
                         removeWrongQuestion(currentSubjectId, questionId);
                     } else {
                         // 🔊 Yanlış cavab səsini anında başladırıq
-                        sfxWrong.currentTime = 0;
-                        sfxWrong.play().catch(err => console.log("Səs başladılarkən xəta baş verdi:", err));
+                        if (isSfxEnabled) {
+                            sfxWrong.currentTime = 0;
+                            sfxWrong.play().catch(err => console.log("Səs başladılarkən xəta baş verdi:", err));
+                        }
 
                         btn.classList.add("wrong");
                         if (nextBtn) nextBtn.disabled = false;
@@ -2043,9 +2053,9 @@ if (window.location.pathname.endsWith("quiz.html")) {
 
                 // Səs yollarını brauzerin cari domain ünvanına bağlayırıq (404 xətası almaması üçün)
                 const noiseSources = {
-                    white: window.location.origin + '/sounds/white-noise.mp3',
-                    brown: window.location.origin + '/sounds/brown-noise.mp3',
-                    rain: window.location.origin + '/sounds/rain.mp3'
+                    white: `${soundsBase}white-noise.mp3`,
+                    brown: `${soundsBase}brown-noise.mp3`,
+                    rain: `${soundsBase}rain.mp3`
                 };
 
                 let audioCtx = null;
@@ -2155,12 +2165,28 @@ if (window.location.pathname.endsWith("quiz.html")) {
                     };
 
                     // Menyu daxilindəki fərqli səslərə kliklədikdə
+                    const sfxToggleOption = document.getElementById('sfx-toggle-option');
+                    function updateSfxToggleLabel() {
+                        if (sfxToggleOption) {
+                            sfxToggleOption.textContent = isSfxEnabled ? 'Səsləri deaktiv et' : 'Səsləri aktiv et';
+                        }
+                    }
+                    updateSfxToggleLabel();
+
                     const options = customNoiseMenu.querySelectorAll('.noise-option');
                     options.forEach(option => {
                         option.onclick = async function(e) {
                             e.stopPropagation();
                             const selectedValue = this.getAttribute('data-value');
                             const btnImg = soundToggleBtn.querySelector('img');
+
+                            if (selectedValue === "toggle-sfx") {
+                                isSfxEnabled = !isSfxEnabled;
+                                localStorage.setItem('quizSfxEnabled', isSfxEnabled ? 'true' : 'false');
+                                updateSfxToggleLabel();
+                                customNoiseMenu.style.display = "none";
+                                return;
+                            }
                             
                             if (selectedValue !== "none" && noiseSources[selectedValue]) {
                                 // Seçilən kəsintisiz səs paketini rəvan başladırıq
